@@ -10,8 +10,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 /** Jembatan: jalankan Activity (logika OOP murni) lalu simpan hasilnya ke database. */
 @Service
@@ -32,11 +30,7 @@ public class GameService {
     public ActivityResult perform(Player player, Activity activity) {
         ActivityResult result = activity.run(player);
 
-        // Gabungkan loot dengan nama sama supaya jumlahnya tepat dan hanya satu update per item.
-        Map<String, Integer> lootCount = new LinkedHashMap<>();
-        for (Item loot : result.getLoot()) lootCount.merge(loot.getName(), 1, Integer::sum);
-
-        lootCount.forEach((name, qty) -> {
+        result.getLoot().forEach((name, qty) -> {
             Item saved = items.findByName(name).orElse(null);
             if (saved == null) {
                 LOG.error("Loot '{}' x{} gagal masuk inventory: nama tidak ada di tabel item.", name, qty);

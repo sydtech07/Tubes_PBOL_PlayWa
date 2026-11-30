@@ -22,6 +22,7 @@ class HomePage extends JPanel implements Page {
     private final Theme.Bar exp = new Theme.Bar(Theme.EXP);
     private final JPanel equip = new JPanel(new GridLayout(2, 2, 12, 12));
     private final Theme.Btn restBtn;
+    private final java.util.Map<String, Item> itemCache = new java.util.HashMap<>();
 
     HomePage(MainFrame m, Theme.Log log) {
         super(new BorderLayout(18, 0));
@@ -88,7 +89,7 @@ class HomePage extends JPanel implements Page {
             c.add(cap, BorderLayout.NORTH); c.add(mid, BorderLayout.CENTER);
             return c;
         }
-        Item it = m.services().items().findByName(itemName).orElse(null);
+        Item it = itemCache.computeIfAbsent(itemName, n -> m.services().items().findByName(n).orElse(null));
         Color col = it == null ? Theme.TEXT : Theme.rarity(it.getRarity());
         c.stripe(col);
         JPanel top = new JPanel(new BorderLayout()); top.setOpaque(false);

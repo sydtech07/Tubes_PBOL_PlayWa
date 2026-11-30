@@ -1,6 +1,5 @@
 package com.playwa.activity;
 
-import com.playwa.model.Material;
 import com.playwa.model.Player;
 import com.playwa.model.monster.Goblin;
 import com.playwa.model.monster.Monster;
@@ -25,8 +24,7 @@ public class Hunting extends Activity {
             result.addExp(monster.getExpReward());
             result.addGold(monster.getGoldReward());
             if (RNG.nextInt(100) < 50) {
-                Material drop = new Material("Kulit " + monster.getName(), 12);
-                result.addLoot(drop);
+                result.addLoot("Kulit " + monster.getName());
             }
         } else {
             int lost = player.getGold() / 10;

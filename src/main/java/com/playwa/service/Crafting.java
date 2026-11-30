@@ -27,6 +27,8 @@ public class Crafting {
 
     private static final List<Recipe> RECIPES = List.of(
             new Recipe("Pedang Kayu", Map.of("Kayu", 3)),
+            new Recipe("Busur Pendek", Map.of("Kayu", 3, "Kulit Slime", 1)),
+            new Recipe("Tongkat Ranting", Map.of("Kayu", 2, "Tanaman Herbal", 2)),
             new Recipe("Tombak Kayu", Map.of("Kayu", 3, "Batu", 1)),
             new Recipe("Kapak Batu", Map.of("Kayu", 2, "Batu", 3)),
             new Recipe("Belati Karat", Map.of("Besi", 1, "Kayu", 1)),
@@ -34,14 +36,23 @@ public class Crafting {
             new Recipe("Tombak Prajurit", Map.of("Besi", 2, "Kayu", 2)),
             new Recipe("Pedang Goblin", Map.of("Kulit Goblin", 2, "Besi", 2)),
             new Recipe("Pedang Baja", Map.of("Besi", 5, "Bijih Perak", 2)),
+            new Recipe("Kapak Perang", Map.of("Besi", 5, "Bijih Perak", 2, "Kayu", 2)),
+            new Recipe("Busur Elf", Map.of("Kayu", 4, "Taring Serigala", 2, "Permata Biru", 1)),
+            new Recipe("Belati Bayangan", Map.of("Besi", 3, "Taring Serigala", 3, "Permata Biru", 2)),
+            new Recipe("Tongkat Kristal", Map.of("Kayu", 3, "Bijih Perak", 2, "Permata Biru", 3)),
+            new Recipe("Pedang Naga", Map.of("Bijih Perak", 4, "Permata Biru", 2, "Inti Naga", 1)),
             new Recipe("Topi Kulit", Map.of("Kulit Slime", 2)),
             new Recipe("Baju Kulit", Map.of("Kulit Goblin", 3)),
             new Recipe("Sepatu Kulit", Map.of("Kulit Slime", 2, "Kayu", 1)),
             new Recipe("Helm Besi", Map.of("Besi", 3)),
             new Recipe("Sepatu Besi", Map.of("Besi", 2, "Kulit Goblin", 1)),
             new Recipe("Zirah Besi", Map.of("Besi", 6, "Kulit Goblin", 2)),
+            new Recipe("Helm Baja", Map.of("Besi", 4, "Bijih Perak", 2)),
+            new Recipe("Zirah Baja", Map.of("Besi", 6, "Bijih Perak", 4, "Taring Serigala", 2)),
+            new Recipe("Sepatu Angin", Map.of("Kulit Goblin", 3, "Taring Serigala", 2, "Permata Biru", 2)),
             new Recipe("Potion Kecil", Map.of("Tanaman Herbal", 2)),
             new Recipe("Potion Besar", Map.of("Tanaman Herbal", 4, "Kulit Slime", 1)),
+            new Recipe("Elixir Agung", Map.of("Tanaman Herbal", 5, "Jamur Hutan", 3, "Permata Biru", 1)),
             new Recipe("Sup Jamur", Map.of("Jamur Hutan", 3, "Tanaman Herbal", 1))
     );
 

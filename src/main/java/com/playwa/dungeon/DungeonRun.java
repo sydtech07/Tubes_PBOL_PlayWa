@@ -4,12 +4,11 @@ import com.playwa.activity.Activity;
 import com.playwa.activity.ActivityResult;
 import com.playwa.activity.Battle;
 import com.playwa.activity.BattleNarrator;
-import com.playwa.model.Item;
-import com.playwa.model.Material;
 import com.playwa.model.Player;
 import com.playwa.model.monster.Monster;
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 /**
@@ -36,7 +35,7 @@ public class DungeonRun extends Activity {
     @Override
     protected void execute(Player player, ActivityResult result) {
         int exp = 0, gold = 0, cleared = 0;
-        List<Item> loot = new ArrayList<>();
+        Map<String, Integer> loot = new LinkedHashMap<>();
         result.log("Kamu memasuki " + dungeon.getName() + " (" + dungeon.getFloors() + " lantai).");
 
         for (int floor = 1; floor <= dungeon.getFloors(); floor++) {
@@ -68,11 +67,11 @@ public class DungeonRun extends Activity {
         result.log(cleared == dungeon.getFloors() ? "Dungeon selesai!" : "Kamu keluar dari dungeon.");
     }
 
-    private void roll(List<LootEntry> table, List<Item> into) {
+    private void roll(List<LootEntry> table, Map<String, Integer> into) {
         for (LootEntry e : table) {
             if (RNG.nextInt(100) >= e.chancePercent()) continue;
             int qty = e.minQty() + RNG.nextInt(e.maxQty() - e.minQty() + 1);
-            for (int i = 0; i < qty; i++) into.add(new Material(e.itemName(), 0)); // hanya nama yang dipakai
+            into.merge(e.itemName(), qty, Integer::sum);
         }
     }
 }

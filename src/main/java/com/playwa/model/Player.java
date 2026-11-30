@@ -70,23 +70,25 @@ public class Player {
     public String getChestName() { return chestName; }
     public String getBootsName() { return bootsName; }
     public int getTotalDefense() { return helmetDef + chestDef + bootsDef; }
-    public void restoreStamina(int amount) { stamina = Math.min(maxStamina, stamina + amount); }
+    public void restoreStamina(int amount) { if (amount > 0) stamina = Math.min(maxStamina, stamina + amount); }
 
     public int expToNextLevel() { return level * 100; }
 
     public boolean gainExp(int amount) {
+        if (amount <= 0) return false;
         exp += amount;
         boolean leveledUp = false;
         while (exp >= expToNextLevel()) {
             exp -= expToNextLevel();
-            level++; maxHp += 20; baseAttack += 2; hp = maxHp;
+            level++; maxHp += 20; maxStamina += 5; baseAttack += 2;
+            hp = maxHp; stamina = maxStamina;
             leveledUp = true;
         }
         return leveledUp;
     }
 
-    public void heal(int amount) { hp = Math.min(maxHp, hp + amount); }
-    public void takeDamage(int dmg) { hp = Math.max(0, hp - dmg); }
+    public void heal(int amount) { if (amount > 0) hp = Math.min(maxHp, hp + amount); }
+    public void takeDamage(int dmg) { if (dmg > 0) hp = Math.max(0, hp - dmg); }
     public boolean isAlive() { return hp > 0; }
     /** Menambah gold. Jumlah non-positif diabaikan; hasil dibatasi agar tidak overflow jadi negatif. */
     public void addGold(int amount) {
@@ -99,7 +101,7 @@ public class Player {
         gold -= amount;
         return true;
     }
-    public boolean useStamina(int amount) { if (stamina < amount) return false; stamina -= amount; return true; }
+    public boolean useStamina(int amount) { if (amount < 0 || stamina < amount) return false; stamina -= amount; return true; }
     public void rest() { stamina = maxStamina; heal(maxHp / 2); }
 
     public Long getId() { return id; }

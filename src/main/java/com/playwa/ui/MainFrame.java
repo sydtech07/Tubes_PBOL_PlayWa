@@ -226,44 +226,6 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         return panel;
     }
 
-
-    private JPanel statusBlock(
-            String title,
-            Theme.Bar progress,
-            JLabel value,
-            Color accent
-    ) {
-        Theme.Card card = new Theme.Card(
-                new BorderLayout(0, 5),
-                Theme.PANEL,
-                10
-        );
-
-        JLabel heading = Theme.label(
-                title,
-                Theme.SMALL,
-                accent
-        );
-
-        JPanel row = new JPanel(new BorderLayout(8, 0));
-        row.setOpaque(false);
-
-        progress.setPreferredSize(new Dimension(85, 8));
-
-        row.add(progress, BorderLayout.CENTER);
-        row.add(value, BorderLayout.EAST);
-
-        card.add(heading, BorderLayout.NORTH);
-        card.add(row, BorderLayout.CENTER);
-
-        card.setPreferredSize(new Dimension(190, 52));
-
-        return card;
-    }
-
-
-
-
     private JPanel sidebar() {
         JPanel side = new JPanel(new BorderLayout(0, 20));
         side.setBackground(Theme.SIDE);
@@ -437,9 +399,11 @@ public class MainFrame extends JFrame implements AccountPage.Host {
     private List<Entry> craftEntries() {
         Map<String, Integer> owned = new HashMap<>();
         s.inventory().list(player).forEach(sl -> owned.put(sl.getItem().getName(), sl.getQuantity()));
+        Map<String, Item> catalogByName = new HashMap<>();
+        s.items().findAll().forEach(it -> catalogByName.put(it.getName(), it));
         List<Entry> out = new ArrayList<>();
         for (Crafting.Recipe r : s.crafting().recipes()) {
-            Item it = s.items().findByName(r.result()).orElse(null);
+            Item it = catalogByName.get(r.result());
             if (it == null) continue;
             boolean can = true; StringBuilder mats = new StringBuilder();
             for (Map.Entry<String, Integer> e : r.ingredients().entrySet()) {
@@ -460,6 +424,7 @@ public class MainFrame extends JFrame implements AccountPage.Host {
     private boolean resting;
     private Theme.Log restLog;
     private HomePage home;
+    private String activePage = "Home";
     private boolean busy;
 
     public void run(Activity a, Theme.Log log) {
@@ -477,9 +442,7 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         List<String> out = new ArrayList<>();
         if (r.getExp() == 0 && r.getGold() == 0 && r.getLoot().isEmpty()) return out;
         out.add("+" + r.getExp() + " EXP, +" + r.getGold() + " gold");
-        Map<String, Integer> count = new LinkedHashMap<>();
-        r.getLoot().forEach(i -> count.merge(i.getName(), 1, Integer::sum));
-        out.add(count.isEmpty() ? "Item: tidak ada" : "Item: " + count.entrySet().stream()
+        out.add(r.getLoot().isEmpty() ? "Item: tidak ada" : "Item: " + r.getLoot().entrySet().stream()
                 .map(e -> e.getKey() + " x" + e.getValue()).collect(java.util.stream.Collectors.joining(", ")));
         if (r.isLeveledUp()) out.add("LEVEL UP! Sekarang level " + player.getLevel());
         return out;
@@ -500,12 +463,17 @@ public class MainFrame extends JFrame implements AccountPage.Host {
     }
 
     private void restTick() {
-        player.restoreStamina(1);
-        player.heal(Math.max(1, player.getMaxHp() / 50));
-        s.players().save(player);
-        updateBars();
-        boolean full = player.getStamina() >= player.getMaxStamina() && player.getHp() >= player.getMaxHp();
-        if (full) stopRest("Kamu merasa segar kembali!"); else home.setResting(true, restInfo());
+        try {
+            player.restoreStamina(1);
+            player.heal(Math.max(1, player.getMaxHp() / 50));
+            s.players().save(player);
+            updateBars();
+            boolean full = player.getStamina() >= player.getMaxStamina() && player.getHp() >= player.getMaxHp();
+            if (full) stopRest("Kamu merasa segar kembali!"); else home.setResting(true, restInfo());
+        } catch (Exception ex) {
+            stopRest("Istirahat terhenti karena gangguan koneksi.");
+            error(ex);
+        }
     }
 
     private void stopRest(String message) {
@@ -531,7 +499,8 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         updateBars(); who.setText(player.getName()); lvl.setText("Level " + player.getLevel());
         expBar.set(player.getExp(), player.expToNextLevel()); expText.setText("EXP " + player.getExp() + " / " + player.expToNextLevel());
         welcome.setText("Selamat datang, " + player.getName());
-        map.values().forEach(Page::refresh);
+        Page current = map.get(activePage);
+        if (current != null) current.refresh();
     }
 
 
@@ -545,6 +514,7 @@ public class MainFrame extends JFrame implements AccountPage.Host {
             return;
         }
 
+        activePage = key;
         cards.show(pages, key);
 
         nav.forEach((name, button) -> {

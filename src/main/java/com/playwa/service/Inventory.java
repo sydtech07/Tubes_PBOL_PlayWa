@@ -54,6 +54,8 @@ public class Inventory {
     public String useItem(Player player, Item item) {
         if (!(item instanceof Usable usable)) return item.getName() + " tidak bisa dipakai.";
         if (count(player, item) < 1) return "Kamu tidak punya " + item.getName() + ".";
+        String blocked = usable.unavailableReason(player);
+        if (blocked != null) return blocked;
         String message = usable.use(player);
         if (usable.isConsumedOnUse()) remove(player, item, 1);
         players.save(player);

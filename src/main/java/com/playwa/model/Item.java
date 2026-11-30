@@ -9,6 +9,7 @@ import jakarta.persistence.*;
 public abstract class Item {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    @Column(unique = true, nullable = false)
     private String name;
     private int price;
     @Enumerated(EnumType.STRING)

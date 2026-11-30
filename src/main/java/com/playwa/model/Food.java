@@ -14,9 +14,23 @@ public class Food extends Item implements Usable {
 
     @Override public String getCategory() { return "Makanan"; }
     @Override public String getDescription() { return "HP +" + restoreHp + ", Stamina +" + restoreStamina; }
+    @Override public String unavailableReason(Player player) {
+        int hpGain = restoreHp == null ? 0 : restoreHp;
+        int staGain = restoreStamina == null ? 0 : restoreStamina;
+        boolean needHp = hpGain > 0 && player.getHp() < player.getMaxHp();
+        boolean needSta = staGain > 0 && player.getStamina() < player.getMaxStamina();
+        if (!needHp && !needSta) {
+            return staGain > 0 && hpGain > 0
+                    ? "HP dan Stamina kamu sudah penuh!"
+                    : (staGain > 0 ? "Stamina kamu sudah penuh!" : "HP kamu sudah penuh!");
+        }
+        return null;
+    }
     @Override public String use(Player player) {
-        player.heal(restoreHp);
-        player.restoreStamina(restoreStamina);
-        return player.getName() + " makan " + getName() + " (HP +" + restoreHp + ", Stamina +" + restoreStamina + ")";
+        int hpGain = restoreHp == null ? 0 : restoreHp;
+        int staGain = restoreStamina == null ? 0 : restoreStamina;
+        player.heal(hpGain);
+        player.restoreStamina(staGain);
+        return player.getName() + " makan " + getName() + " (HP +" + hpGain + ", Stamina +" + staGain + ")";
     }
 }
