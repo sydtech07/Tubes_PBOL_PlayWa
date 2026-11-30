@@ -23,7 +23,7 @@ public class Crafting {
     // Tambahan: peluang bonus dan EXP crafting
     private static final Random RNG = new Random();
     private static final int BONUS_CHANCE = 10;
-    private static final int CRAFT_EXP = 5;
+    public static final int CRAFT_EXP = 5;
 
     private static final List<Recipe> RECIPES = List.of(
             new Recipe("Pedang Kayu", Map.of("Kayu", 3)),
@@ -72,8 +72,15 @@ public class Crafting {
     }
 
     public String craftItem(Player player, String resultName) {
+        return craftItem(player, resultName, 1);
+    }
+
+    public String craftItem(Player player, String resultName, int qty) {
         if (player == null) {
             return "Data pemain tidak ditemukan.";
+        }
+        if (qty <= 0) {
+            return "Jumlah crafting harus lebih dari 0.";
         }
 
         // Mencari resep crafting
@@ -92,17 +99,20 @@ public class Crafting {
         Map<Item, Integer> needs = new LinkedHashMap<>();
 
         for (Map.Entry<String, Integer> e : recipe.ingredients().entrySet()) {
-
+            long neededLong = (long) e.getValue() * qty;
+            if (neededLong > Integer.MAX_VALUE) {
+                return "Jumlah crafting terlalu besar.";
+            }
+            int needed = (int) neededLong;
             Item ingredient = items.findByName(e.getKey()).orElse(null);
+            int owned = ingredient == null ? 0 : inventory.count(player, ingredient);
 
-            if (ingredient == null ||
-                    inventory.count(player, ingredient) < e.getValue()) {
-
+            if (ingredient == null || owned < needed) {
                 return "Bahan kurang: " + e.getKey()
-                        + " x" + e.getValue();
+                        + " (butuh " + needed + ", punya " + owned + ").";
             }
 
-            needs.put(ingredient, e.getValue());
+            needs.put(ingredient, needed);
         }
 
         // Mengurangi bahan yang digunakan
@@ -112,23 +122,29 @@ public class Crafting {
             }
         }
 
-        // Peluang mendapatkan bonus item 10%
-        boolean bonus = RNG.nextInt(100) < BONUS_CHANCE;
-        int jumlahHasil = bonus ? 2 : 1;
+        // Peluang mendapatkan bonus item 10% per item yang dibuat
+        int bonusCount = 0;
+        for (int i = 0; i < qty; i++) {
+            if (RNG.nextInt(100) < BONUS_CHANCE) {
+                bonusCount++;
+            }
+        }
+        int jumlahHasil = (int) Math.min((long) qty + bonusCount, Integer.MAX_VALUE);
 
         // Menambahkan hasil crafting ke inventory
         inventory.add(player, result, jumlahHasil);
 
         // Memberikan EXP crafting
-        boolean levelUp = player.gainExp(CRAFT_EXP);
+        int totalExp = (int) Math.min((long) CRAFT_EXP * qty, Integer.MAX_VALUE);
+        boolean levelUp = player.gainExp(totalExp);
         players.save(player);
 
         // Menampilkan hasil crafting
-        String pesan = "Berhasil membuat " + resultName
-                + "! +" + CRAFT_EXP + " EXP.";
+        String pesan = "Berhasil membuat " + jumlahHasil + "x " + resultName
+                + "! +" + totalExp + " EXP.";
 
-        if (bonus) {
-            pesan += " BONUS! Mendapatkan 1 item tambahan!";
+        if (bonusCount > 0) {
+            pesan += " BONUS! +" + bonusCount + " item tambahan!";
         }
 
         if (levelUp) {

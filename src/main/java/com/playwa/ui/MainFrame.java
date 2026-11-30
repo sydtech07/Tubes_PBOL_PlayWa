@@ -379,9 +379,16 @@ public class MainFrame extends JFrame implements AccountPage.Host {
 
     private List<Entry> buyEntries() {
         List<Entry> out = new ArrayList<>();
-        for (Item it : s.shop().catalog())
-            out.add(new Entry(it.getName(), it.getCategory(), info(it), Theme.rarity(it.getRarity()), "", it.getPrice() + " gold", "Beli",
-                    player.getGold() >= it.getPrice(), () -> { toast(s.shop().buyItem(player, it.getName(), 1)); reload(); }));
+        for (Item it : s.shop().catalog()) {
+            int price = it.getPrice();
+            int maxBuy = price <= 0 ? 1 : player.getGold() / price;
+            out.add(new Entry(it.getName(), it.getCategory(), info(it), Theme.rarity(it.getRarity()), "", price + " gold", "Beli",
+                    maxBuy >= 1, () -> QuantityDialog.ask(
+                            this, "Beli Item", it.getName(),
+                            "Harga: " + price + " gold / unit  |  Gold: " + player.getGold() + " gold",
+                            maxBuy, "Beli", q -> "Total bayar: " + ((long) price * q) + " gold")
+                    .ifPresent(qty -> { toast(s.shop().buyItem(player, it.getName(), qty)); reload(); })));
+        }
         return out;
     }
 
@@ -389,9 +396,15 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         List<Entry> out = new ArrayList<>();
         for (InventorySlot sl : s.inventory().list(player)) {
             Item it = sl.getItem();
-            out.add(new Entry(it.getName(), it.getCategory(), "Dimiliki x" + sl.getQuantity(), Theme.rarity(it.getRarity()),
-                    player.isEquipped(it.getName()) ? "Terpasang" : "", s.shop().sellPrice(it) + " gold", "Jual", true,
-                    () -> { toast(s.shop().sellItem(player, it.getName(), 1)); reload(); }));
+            int owned = sl.getQuantity();
+            int sell = s.shop().sellPrice(it);
+            out.add(new Entry(it.getName(), it.getCategory(), "Dimiliki x" + owned, Theme.rarity(it.getRarity()),
+                    player.isEquipped(it.getName()) ? "Terpasang" : "", sell + " gold", "Jual", true,
+                    () -> QuantityDialog.ask(
+                            this, "Jual Item", it.getName(),
+                            "Harga jual: " + sell + " gold / unit  |  Dimiliki: x" + owned,
+                            owned, "Jual", q -> "Total terima: " + ((long) sell * q) + " gold")
+                    .ifPresent(qty -> { toast(s.shop().sellItem(player, it.getName(), qty)); reload(); })));
         }
         return out;
     }
@@ -405,14 +418,20 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         for (Crafting.Recipe r : s.crafting().recipes()) {
             Item it = catalogByName.get(r.result());
             if (it == null) continue;
-            boolean can = true; StringBuilder mats = new StringBuilder();
+            int maxCraft = Integer.MAX_VALUE;
+            StringBuilder mats = new StringBuilder();
             for (Map.Entry<String, Integer> e : r.ingredients().entrySet()) {
                 int have = owned.getOrDefault(e.getKey(), 0);
-                if (have < e.getValue()) can = false;
+                maxCraft = Math.min(maxCraft, have / e.getValue());
                 mats.append(mats.length() == 0 ? "" : ", ").append(e.getKey()).append(' ').append(have).append('/').append(e.getValue());
             }
+            int limit = maxCraft;
             out.add(new Entry(it.getName(), it.getCategory(), it.getDescription() + "\nBahan: " + mats, Theme.rarity(it.getRarity()),
-                    "", "", "Craft", can, () -> { toast(s.crafting().craftItem(player, r.result())); reload(); }));
+                    "", "", "Craft", limit >= 1, () -> QuantityDialog.ask(
+                            this, "Craft Item", it.getName(),
+                            "Bisa dibuat maksimal: " + limit + "x  |  Peluang bonus 10%/item",
+                            limit, "Craft", q -> "Hasil: " + q + "x " + it.getName() + " (+" + ((long) Crafting.CRAFT_EXP * q) + " EXP)")
+                    .ifPresent(qty -> { toast(s.crafting().craftItem(player, r.result(), qty)); reload(); })));
         }
         return out;
     }
