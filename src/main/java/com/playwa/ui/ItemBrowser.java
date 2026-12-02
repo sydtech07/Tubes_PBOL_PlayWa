@@ -37,6 +37,7 @@ public class ItemBrowser extends JPanel implements Page {
     };
 
     private final Supplier<List<Entry>> source;
+    private final JScrollPane scroll;
 
     private final JPanel grid = new JPanel(
             new GridLayout(0, 3, 14, 14)
@@ -61,7 +62,8 @@ public class ItemBrowser extends JPanel implements Page {
         setOpaque(false);
 
         add(createHeader(), BorderLayout.NORTH);
-        add(createContent(), BorderLayout.CENTER);
+        scroll = createContent();
+        add(scroll, BorderLayout.CENTER);
 
         refresh();
     }
@@ -258,6 +260,7 @@ public class ItemBrowser extends JPanel implements Page {
 
         grid.revalidate();
         grid.repaint();
+        SwingUtilities.invokeLater(() -> scroll.getViewport().setViewPosition(new Point(0, 0)));
     }
 
     private void updateTabs() {

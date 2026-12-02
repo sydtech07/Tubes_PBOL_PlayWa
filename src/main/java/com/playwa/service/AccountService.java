@@ -1,6 +1,7 @@
 package com.playwa.service;
 
 import com.playwa.model.Player;
+import com.playwa.repository.BattleRecordRepository;
 import com.playwa.repository.InventorySlotRepository;
 import com.playwa.repository.PlayerRepository;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -15,11 +16,13 @@ public class AccountService {
 
     private final PlayerRepository players;
     private final InventorySlotRepository slots;
+    private final BattleRecordRepository battleRecords;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
-    public AccountService(PlayerRepository players, InventorySlotRepository slots) {
+    public AccountService(PlayerRepository players, InventorySlotRepository slots, BattleRecordRepository battleRecords) {
         this.players = players;
         this.slots = slots;
+        this.battleRecords = battleRecords;
     }
 
     /** Melempar IllegalArgumentException berisi pesan yang bisa ditampilkan ke pemain. */
@@ -49,6 +52,7 @@ public class AccountService {
     public void deleteAccount(Player player, String password) {
         verifyPassword(player, password);
         slots.deleteAll(slots.findByPlayer(player));
+        battleRecords.deleteByPlayer(player);
         players.deleteById(player.getId());
     }
 

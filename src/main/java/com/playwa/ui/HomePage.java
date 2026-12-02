@@ -1,7 +1,6 @@
 package com.playwa.ui;
 
 import com.playwa.activity.Adventure;
-import com.playwa.activity.Hunting;
 import com.playwa.model.Item;
 import com.playwa.model.Player;
 import javax.swing.*;
@@ -20,7 +19,7 @@ class HomePage extends JPanel implements Page {
     private final JLabel expText = Theme.label("", Theme.SMALL, Theme.MUTED);
     private final JLabel equipCount = Theme.label("", Theme.SMALL, Theme.GOLD);
     private final Theme.Bar exp = new Theme.Bar(Theme.EXP);
-    private final JPanel equip = new JPanel(new GridLayout(2, 2, 12, 12));
+    private final JPanel loadout = new JPanel(new GridLayout(2, 2, 12, 12));
     private final Theme.Btn restBtn;
 
     HomePage(MainFrame m, Theme.Log log) {
@@ -44,15 +43,25 @@ class HomePage extends JPanel implements Page {
     private JPanel overview() {
         Theme.Card card = new Theme.Card(new BorderLayout(0, 18), Theme.PANEL, 20);
         JPanel head = new JPanel(); head.setOpaque(false); head.setLayout(new BoxLayout(head, BoxLayout.Y_AXIS));
-        head.add(Theme.label("CHARACTER OVERVIEW", Theme.SMALL, Theme.GOLD)); head.add(Box.createVerticalStrut(4)); head.add(name);
+        JPanel identity = new JPanel(new BorderLayout(12, 0)); identity.setOpaque(false);
+        JPanel titles = new JPanel(); titles.setOpaque(false); titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
+        titles.add(Theme.label("PETUALANG TERPILIH", Theme.sans(Font.BOLD, 10), Theme.GOLD));
+        titles.add(Box.createVerticalStrut(3)); titles.add(name);
+        titles.add(Box.createVerticalStrut(3));
+        titles.add(Theme.label("Perjalananmu di dunia Haven dimulai dari sini.", Theme.SMALL, Theme.MUTED));
+        identity.add(titles, BorderLayout.CENTER);
+        Theme.Pill role = new Theme.Pill("ADVENTURER", Theme.GOLD);
+        JPanel roleWrap = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 4)); roleWrap.setOpaque(false); roleWrap.add(role);
+        identity.add(roleWrap, BorderLayout.EAST);
+        head.add(identity);
 
         JPanel stats = new JPanel(new GridLayout(1, 4, 10, 0)); stats.setOpaque(false);
-        stats.add(statCard("ATTACK", attack, Theme.HP)); stats.add(statCard("DEFENSE", defense, DEF_BLUE));
+        stats.add(statCard("SERANGAN", attack, Theme.HP)); stats.add(statCard("PERTAHANAN", defense, DEF_BLUE));
         stats.add(statCard("LEVEL", level, Theme.EXP)); stats.add(statCard("GOLD", gold, Theme.GOLD));
 
         JPanel xp = new JPanel(new BorderLayout(0, 8)); xp.setOpaque(false);
         JPanel xpHead = new JPanel(new BorderLayout()); xpHead.setOpaque(false);
-        xpHead.add(Theme.label("EXPERIENCE", Theme.SMALL, Theme.MUTED), BorderLayout.WEST); xpHead.add(expText, BorderLayout.EAST);
+        xpHead.add(Theme.label("PENGALAMAN", Theme.sans(Font.BOLD, 10), Theme.MUTED), BorderLayout.WEST); xpHead.add(expText, BorderLayout.EAST);
         exp.setPreferredSize(new Dimension(100, 10));
         xp.add(xpHead, BorderLayout.NORTH); xp.add(exp, BorderLayout.CENTER);
 
@@ -71,20 +80,27 @@ class HomePage extends JPanel implements Page {
     private JPanel equipment() {
         Theme.Card card = new Theme.Card(new BorderLayout(0, 14), Theme.PANEL, 18);
         JPanel head = new JPanel(new BorderLayout()); head.setOpaque(false);
-        head.add(Theme.label("Equipment", Theme.H2, Theme.TEXT), BorderLayout.WEST); head.add(equipCount, BorderLayout.EAST);
-        equip.setOpaque(false);
-        card.add(head, BorderLayout.NORTH); card.add(equip, BorderLayout.CENTER);
+        JPanel heading = new JPanel(); heading.setOpaque(false); heading.setLayout(new BoxLayout(heading, BoxLayout.Y_AXIS));
+        heading.add(Theme.label("PERLENGKAPAN PETUALANG", Theme.H2, Theme.TEXT));
+        heading.add(Box.createVerticalStrut(3));
+        heading.add(Theme.label("Senjata dan armor yang sedang digunakan.", Theme.SMALL, Theme.MUTED));
+        head.add(heading, BorderLayout.WEST); head.add(equipCount, BorderLayout.EAST);
+        loadout.setOpaque(false);
+        card.add(head, BorderLayout.NORTH); card.add(loadout, BorderLayout.CENTER);
         return card;
     }
 
     private Theme.Card slot(String key, String label, String itemName) {
-        Theme.Card c = new Theme.Card(new BorderLayout(0, 6), Theme.PANEL2, 14);
-        JLabel cap = Theme.label(label.toUpperCase(), Theme.SMALL, Theme.MUTED);
+        Theme.Card c = new Theme.Card(new BorderLayout(0, 5), Theme.PANEL2, 12);
+        c.setPreferredSize(new Dimension(215, 108));
+        JLabel cap = new JLabel(label.toUpperCase(), Theme.icon(key, Theme.MUTED, 15), SwingConstants.LEFT);
+        cap.setFont(Theme.SMALL);
+        cap.setForeground(Theme.MUTED);
         if (itemName == null) {
             c.dashed();
             JPanel mid = new JPanel(); mid.setOpaque(false); mid.setLayout(new BoxLayout(mid, BoxLayout.Y_AXIS));
-            mid.add(Theme.label("Kosong", Theme.serif(Font.ITALIC, 16), Theme.MUTED)); mid.add(Box.createVerticalStrut(3));
-            mid.add(Theme.label("Pakai item dari Inventory", Theme.SMALL, new Color(0x5F6676)));
+            mid.add(Theme.label("Slot kosong", Theme.serif(Font.ITALIC, 15), Theme.MUTED)); mid.add(Box.createVerticalStrut(3));
+            mid.add(Theme.label("Pilih dari Inventory", Theme.SMALL, new Color(0x5F6676)));
             c.add(cap, BorderLayout.NORTH); c.add(mid, BorderLayout.CENTER);
             return c;
         }
@@ -95,7 +111,7 @@ class HomePage extends JPanel implements Page {
         top.add(cap, BorderLayout.WEST);
         if (it != null) top.add(Theme.label(it.getRarity().getLabel(), Theme.SMALL, col), BorderLayout.EAST);
         JPanel mid = new JPanel(); mid.setOpaque(false); mid.setLayout(new BoxLayout(mid, BoxLayout.Y_AXIS));
-        mid.add(Theme.label(itemName, Theme.serif(Font.BOLD, 17), col)); mid.add(Box.createVerticalStrut(3));
+        mid.add(Theme.label(itemName, Theme.serif(Font.BOLD, 15), col)); mid.add(Box.createVerticalStrut(2));
         if (it != null) mid.add(Theme.label(it.getDescription(), Theme.SMALL, Theme.MUTED));
         Theme.Btn remove = new Theme.Btn("Lepas", Theme.RED); remove.setFont(Theme.SMALL);
         remove.setBorder(new EmptyBorder(4, 12, 4, 12));
@@ -108,11 +124,15 @@ class HomePage extends JPanel implements Page {
     // ---- aksi cepat ----
     private JPanel actions() {
         Theme.Card card = new Theme.Card(new BorderLayout(0, 12), Theme.PANEL, 16);
-        JPanel list = new JPanel(new GridLayout(3, 1, 0, 10)); list.setOpaque(false);
-        list.add(action("Explore", "Jelajahi area dan kumpulkan material", Theme.GREEN, e -> m.run(new Adventure(), log)));
-        list.add(action("Hunt", "Berburu monster dan dapatkan hadiah", Theme.RED, e -> m.run(new Hunting(), log)));
+        JPanel heading = new JPanel(); heading.setOpaque(false); heading.setLayout(new BoxLayout(heading, BoxLayout.Y_AXIS));
+        heading.add(Theme.label("PAPAN PETUALANGAN", Theme.H2, Theme.TEXT));
+        heading.add(Box.createVerticalStrut(3));
+        heading.add(Theme.label("Pilih langkah berikutnya.", Theme.SMALL, Theme.MUTED));
+        JPanel list = new JPanel(new GridLayout(3, 1, 0, 9)); list.setOpaque(false);
+        list.add(action("Jelajah", "Cari material dan kejutan di alam liar", Theme.GREEN, e -> m.run(new Adventure(), log)));
+        list.add(action("Berburu", "Hadapi monster untuk EXP dan loot", Theme.RED, e -> m.startHunt(log)));
         list.add(restBtn);
-        card.add(Theme.label("Quick Actions", Theme.H2, Theme.TEXT), BorderLayout.NORTH); card.add(list, BorderLayout.CENTER);
+        card.add(heading, BorderLayout.NORTH); card.add(list, BorderLayout.CENTER);
         return card;
     }
 
@@ -121,8 +141,16 @@ class HomePage extends JPanel implements Page {
     }
 
     private Theme.Btn action(String title, String desc, Color color, java.awt.event.ActionListener l) {
+        String glyph = switch (title) {
+            case "Jelajah" -> "compass";
+            case "Berburu" -> "sword";
+            default -> "rest";
+        };
         Theme.Btn b = new Theme.Btn(html(title, desc), color);
-        b.setHorizontalAlignment(SwingConstants.LEFT); b.setBorder(new EmptyBorder(11, 16, 11, 16));
+        b.setIcon(Theme.icon(glyph, Theme.GOLD, 19));
+        b.setIconTextGap(12);
+        b.setHorizontalAlignment(SwingConstants.LEFT); b.setBorder(new EmptyBorder(12, 16, 12, 16));
+        b.setPreferredSize(new Dimension(330, 76));
         b.addActionListener(l);
         return b;
     }
@@ -139,9 +167,12 @@ class HomePage extends JPanel implements Page {
         expText.setText(p.getExp() + " / " + p.expToNextLevel()); exp.set(p.getExp(), p.expToNextLevel());
         String[] names = {p.getWeaponName(), p.getHelmetName(), p.getChestName(), p.getBootsName()};
         String[] keys = {"weapon", "helmet", "chest", "boots"}, labels = {"Senjata", "Helm", "Zirah", "Sepatu"};
-        equip.removeAll(); int worn = 0;
-        for (int i = 0; i < 4; i++) { equip.add(slot(keys[i], labels[i], names[i])); if (names[i] != null) worn++; }
+        loadout.removeAll(); int worn = 0;
+        for (int i = 0; i < 4; i++) {
+            loadout.add(slot(keys[i], labels[i], names[i]));
+            if (names[i] != null) worn++;
+        }
         equipCount.setText(worn + " / 4 TERPASANG");
-        equip.revalidate(); equip.repaint();
+        loadout.revalidate(); loadout.repaint();
     }
 }

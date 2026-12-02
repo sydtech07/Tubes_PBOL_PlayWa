@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
+import java.util.Locale;
 
 /**
  * Register dan login.
@@ -42,7 +43,7 @@ public class AuthService {
             String confirmPassword,
             String characterName
     ) {
-        String user = username == null ? "" : username.trim().toLowerCase();
+        String user = username == null ? "" : username.trim().toLowerCase(Locale.ROOT);
         String hero = characterName == null ? "" : characterName.trim();
 
         if (user.isEmpty())
@@ -129,7 +130,7 @@ public class AuthService {
     }
 
     public Optional<Player> login(String username, String password) {
-        String user = username == null ? "" : username.trim().toLowerCase();
+        String user = username == null ? "" : username.trim().toLowerCase(Locale.ROOT);
 
         if (user.isEmpty() || password == null || password.isEmpty())
             throw new IllegalArgumentException(

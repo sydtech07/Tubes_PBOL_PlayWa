@@ -3,7 +3,6 @@ package com.playwa.ui;
 
 import com.playwa.dungeon.Dungeon;
 import com.playwa.dungeon.DungeonCatalog;
-import com.playwa.dungeon.DungeonRun;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -14,6 +13,7 @@ class DungeonPage extends JPanel implements Page {
     private final MainFrame m;
     private final Theme.Log log;
     private final JPanel list = new JPanel();
+    private final JScrollPane dungeonScroll;
 
 
     DungeonPage(MainFrame m, Theme.Log log) {
@@ -39,7 +39,7 @@ class DungeonPage extends JPanel implements Page {
 
         content.add(list, BorderLayout.NORTH);
 
-        JScrollPane dungeonScroll = Theme.scroll(content);
+        dungeonScroll = Theme.scroll(content);
 
         dungeonScroll.setBorder(null);
         dungeonScroll.setOpaque(false);
@@ -71,6 +71,7 @@ class DungeonPage extends JPanel implements Page {
 
         list.revalidate();
         list.repaint();
+        SwingUtilities.invokeLater(() -> dungeonScroll.getViewport().setViewPosition(new Point(0, 0)));
     }
 
     private JPanel createDungeonCard(
@@ -179,9 +180,7 @@ class DungeonPage extends JPanel implements Page {
                 new Dimension(145, 38)
         );
 
-        enter.addActionListener(e ->
-                m.run(new DungeonRun(dungeon), log)
-        );
+        enter.addActionListener(e -> m.startDungeon(dungeon, log));
 
         JPanel footer = new JPanel(
                 new BorderLayout()

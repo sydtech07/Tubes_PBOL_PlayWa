@@ -13,6 +13,10 @@ public class Potion extends Item implements Usable {
 
     @Override public String getCategory() { return "Potion"; }
     @Override public String getDescription() { return "Memulihkan " + healAmount + " HP"; }
+    @Override public boolean canUse(Player player) { return healAmount > 0 && player.getHp() < player.getMaxHp(); }
+    @Override public String unavailableMessage(Player player) {
+        return "HP kamu sudah penuh. " + getName() + " tidak digunakan.";
+    }
     @Override public String use(Player player) {
         player.heal(healAmount);
         return player.getName() + " memakai " + getName() + " (+" + healAmount + " HP)";

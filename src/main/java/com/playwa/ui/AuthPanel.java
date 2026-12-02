@@ -4,6 +4,7 @@ package com.playwa.ui;
 import com.playwa.model.Player;
 
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.geom.Path2D;
 import java.util.Optional;
@@ -78,7 +79,6 @@ class AuthPanel extends JPanel {
         toggle.setFont(Theme.SMALL);
 
         put(new Emblem(), 0, GridBagConstraints.NONE);
-
         put(title, 10, GridBagConstraints.HORIZONTAL);
         put(subtitle, 2, GridBagConstraints.HORIZONTAL);
 
@@ -108,6 +108,8 @@ class AuthPanel extends JPanel {
         put(submit, 6, GridBagConstraints.HORIZONTAL);
         put(toggle, 10, GridBagConstraints.HORIZONTAL);
 
+        card.setBorder(new EmptyBorder(30, 42, 30, 42));
+        card.setPreferredSize(new Dimension(440, 640));
         add(card);
 
         submit.addActionListener(e -> submit());

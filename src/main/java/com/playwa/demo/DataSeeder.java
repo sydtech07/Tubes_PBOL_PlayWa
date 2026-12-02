@@ -30,6 +30,9 @@ public class DataSeeder implements CommandLineRunner {
         add(new Material("Kulit Slime", HIDE, COMMON, 12));
         add(new Material("Kulit Goblin", HIDE, UNCOMMON, 12));
         add(new Material("Taring Serigala", HIDE, UNCOMMON, 20));
+        add(new Material("Sutra Laba-laba", HIDE, UNCOMMON, 18));
+        add(new Material("Tulang Kerangka", MISC, RARE, 28));
+        add(new Material("Kulit Orc", HIDE, RARE, 40));
         add(new Material("Permata Biru", GEM, RARE, 60));
         add(new Material("Inti Naga", GEM, LEGENDARY, 500));
         // Senjata

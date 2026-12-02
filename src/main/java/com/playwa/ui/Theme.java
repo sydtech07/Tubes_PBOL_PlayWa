@@ -118,6 +118,129 @@ public final class Theme {
         JLabel l = new JLabel(text); l.setFont(font); l.setForeground(color); return l;
     }
 
+    /** Ikon vektor kecil agar simbol UI tidak bergantung pada font emoji sistem. */
+    public static Icon icon(String name, Color color, int size) {
+        return new GlyphIcon(name, color, size);
+    }
+
+    private static final class GlyphIcon implements Icon {
+        private final String name;
+        private final Color color;
+        private final int size;
+
+        private GlyphIcon(String name, Color color, int size) {
+            this.name = name;
+            this.color = color;
+            this.size = size;
+        }
+
+        @Override public int getIconWidth() { return size; }
+        @Override public int getIconHeight() { return size; }
+
+        @Override public void paintIcon(Component component, Graphics graphics, int x, int y) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.translate(x, y);
+            g.scale(size / 18.0, size / 18.0);
+            smooth(g);
+            g.setColor(color);
+            g.setStroke(new BasicStroke(1.7f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+
+            switch (name) {
+                case "sword", "weapon" -> {
+                    g.drawLine(4, 14, 13, 5);
+                    g.drawLine(10, 4, 14, 8);
+                    g.drawLine(8, 10, 12, 14);
+                    g.drawLine(6, 12, 9, 15);
+                    g.fillOval(3, 13, 3, 3);
+                }
+                case "shield" -> {
+                    Polygon shield = new Polygon(new int[]{9, 15, 14, 12, 9, 6, 4, 3},
+                            new int[]{2, 4, 10, 14, 17, 14, 10, 4}, 8);
+                    g.drawPolygon(shield);
+                    g.drawLine(9, 5, 9, 13);
+                }
+                case "bag", "inventory" -> {
+                    g.drawRoundRect(3, 7, 12, 9, 2, 2);
+                    g.drawArc(6, 3, 6, 7, 0, 180);
+                    g.drawLine(7, 10, 7, 12);
+                    g.drawLine(11, 10, 11, 12);
+                }
+                case "shop" -> {
+                    g.drawOval(2, 2, 14, 14);
+                    g.drawOval(5, 5, 8, 8);
+                    g.drawLine(9, 6, 9, 12);
+                }
+                case "hammer", "crafting" -> {
+                    g.drawLine(6, 13, 13, 6);
+                    g.drawLine(9, 4, 15, 10);
+                    g.drawLine(11, 3, 16, 8);
+                    g.drawLine(4, 15, 6, 17);
+                }
+                case "account" -> {
+                    g.drawOval(6, 2, 6, 6);
+                    g.drawArc(3, 8, 12, 10, 0, 180);
+                    g.drawLine(3, 13, 3, 15);
+                    g.drawLine(15, 13, 15, 15);
+                }
+                case "compass" -> {
+                    g.drawOval(2, 2, 14, 14);
+                    Polygon needle = new Polygon(new int[]{11, 13, 7, 5}, new int[]{4, 7, 13, 11}, 4);
+                    g.fillPolygon(needle);
+                }
+                case "rest" -> {
+                    g.drawLine(3, 14, 15, 14);
+                    g.drawLine(5, 11, 9, 14);
+                    g.drawLine(9, 14, 13, 11);
+                    g.drawLine(7, 9, 9, 6);
+                    g.drawLine(9, 6, 11, 9);
+                }
+                case "helmet" -> {
+                    g.drawArc(3, 3, 12, 12, 0, 180);
+                    g.drawLine(3, 9, 15, 9);
+                    g.drawLine(5, 9, 5, 14);
+                    g.drawLine(13, 9, 13, 14);
+                    g.drawLine(5, 14, 13, 14);
+                }
+                case "armor", "chest" -> {
+                    Polygon shield = new Polygon(new int[]{3, 9, 15, 14, 11, 9, 7, 4},
+                            new int[]{4, 2, 4, 11, 15, 17, 15, 11}, 8);
+                    g.drawPolygon(shield);
+                }
+                case "boots" -> {
+                    g.drawLine(5, 3, 5, 11);
+                    g.drawLine(5, 11, 3, 14);
+                    g.drawLine(3, 14, 9, 14);
+                    g.drawLine(12, 3, 12, 10);
+                    g.drawLine(12, 10, 10, 13);
+                    g.drawLine(10, 13, 16, 13);
+                }
+                case "book" -> {
+                    g.drawRoundRect(3, 3, 12, 13, 2, 2);
+                    g.drawLine(9, 4, 9, 15);
+                    g.drawLine(5, 6, 7, 6);
+                    g.drawLine(11, 6, 13, 6);
+                    g.drawLine(5, 9, 7, 9);
+                    g.drawLine(11, 9, 13, 9);
+                }
+                case "potion" -> {
+                    g.drawLine(7, 2, 11, 2);
+                    g.drawLine(8, 2, 8, 6);
+                    g.drawLine(10, 2, 10, 6);
+                    g.drawLine(8, 6, 5, 9);
+                    g.drawLine(10, 6, 13, 9);
+                    g.drawRoundRect(4, 8, 10, 8, 2, 2);
+                    g.drawLine(6, 12, 12, 12);
+                }
+                default -> {
+                    Polygon star = new Polygon(new int[]{9, 11, 16, 11, 9, 7, 2, 7},
+                            new int[]{2, 7, 9, 11, 16, 11, 9, 7}, 8);
+                    g.drawPolygon(star);
+                }
+            }
+            g.dispose();
+        }
+    }
+
     /** Kolom input: garis tipis, berubah emas saat sedang diisi. */
     public static void style(JTextField f) {
         f.setFont(BODY); f.setForeground(TEXT); f.setCaretColor(GOLD); f.setBackground(new Color(0x07080A));
