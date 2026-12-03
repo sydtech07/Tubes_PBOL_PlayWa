@@ -64,20 +64,28 @@ final class JournalPage extends JPanel implements Page {
         SwingUtilities.invokeLater(() -> scroll.getViewport().setViewPosition(new Point(0, 0)));
     }
 
-    private JPanel recordCard(BattleRecord record) {
-        Color outcomeColor = switch (record.getOutcome()) {
+    private Color outcomeColor(BattleRecord record) {
+        return switch (record.getOutcome()) {
             case "WON" -> Theme.SUCCESS;
             case "LOST" -> Theme.HP;
             case "RETREATED", "FLED" -> Theme.WARNING;
             default -> Theme.MUTED;
         };
-        String result = switch (record.getOutcome()) {
+    }
+
+    private String outcomeLabel(BattleRecord record) {
+        return switch (record.getOutcome()) {
             case "WON" -> "MENANG";
             case "LOST" -> "KALAH";
             case "RETREATED" -> "MUNDUR";
             case "FLED" -> "KABUR";
             default -> record.getOutcome();
         };
+    }
+
+    private JPanel recordCard(BattleRecord record) {
+        Color outcomeColor = outcomeColor(record);
+        String result = outcomeLabel(record);
 
         Theme.Card card = new Theme.Card(new BorderLayout(0, 10), Theme.PANEL2, 15).stripe(outcomeColor);
         JPanel top = new JPanel(new BorderLayout(10, 0));
@@ -126,8 +134,8 @@ final class JournalPage extends JPanel implements Page {
         card.add(summary, BorderLayout.CENTER);
         card.add(footer, BorderLayout.SOUTH);
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
-        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 190));
-        card.setPreferredSize(new Dimension(760, 160));
+        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 220));
+        card.setPreferredSize(new Dimension(760, 185));
         return card;
     }
 
@@ -142,21 +150,17 @@ final class JournalPage extends JPanel implements Page {
     }
 
     private void showTranscript(BattleRecord record) {
-        JTextArea transcript = new JTextArea(record.getCombatLog());
-        transcript.setEditable(false);
-        transcript.setLineWrap(true);
-        transcript.setWrapStyleWord(true);
-        transcript.setFont(Theme.sans(Font.PLAIN, 13));
-        transcript.setForeground(Theme.TEXT);
-        transcript.setBackground(Theme.PANEL);
-        transcript.setCaretColor(Theme.GOLD);
-        transcript.setBorder(new EmptyBorder(10, 12, 10, 12));
-        transcript.setRows(22);
-        transcript.setColumns(56);
+        String meta = record.getPlayedAt().format(DATE)
+                + "   |   Level " + record.getCharacterLevel()
+                + "   |   " + record.getRoundsPlayed() + " ronde";
 
-        JScrollPane pane = Theme.scroll(transcript);
-        pane.setPreferredSize(new Dimension(620, 390));
-        JOptionPane.showMessageDialog(this, pane, record.getLocation() + " | " + record.getPlayedAt().format(DATE),
-                JOptionPane.PLAIN_MESSAGE);
+        GameDialog.openTranscript(
+                SwingUtilities.getWindowAncestor(this),
+                record.getLocation(),
+                meta,
+                outcomeLabel(record),
+                outcomeColor(record),
+                record.getCombatLog()
+        );
     }
 }

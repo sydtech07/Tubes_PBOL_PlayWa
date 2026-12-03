@@ -85,7 +85,7 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         wrap.setOpaque(false);
         wrap.setBorder(new EmptyBorder(4, 4, 4, 4));
 
-        title.setFont(Theme.serif(Font.BOLD, 27));
+        title.setFont(Theme.serif(Font.BOLD, 30));
         title.setForeground(Theme.TEXT);
 
         wrap.add(title, BorderLayout.NORTH);
@@ -133,7 +133,7 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         wordmark.setLayout(new BoxLayout(wordmark, BoxLayout.Y_AXIS));
         wordmark.add(Theme.label("PLAY W.A", Theme.serif(Font.BOLD, 25), Theme.GOLD));
         wordmark.add(Box.createVerticalStrut(2));
-        wordmark.add(Theme.label("WORLD ADVENTURE  •  HAVEN FRONTIER", Theme.sans(Font.BOLD, 10), Theme.MUTED));
+        wordmark.add(Theme.label("WORLD ADVENTURE  •  HAVEN FRONTIER", Theme.sans(Font.BOLD, 12), Theme.MUTED));
         brand.add(wordmark, BorderLayout.CENTER);
 
         JPanel stats = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
@@ -142,7 +142,7 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         stats.add(createTopStat("STAMINA", sta, staText, Theme.STA));
         Theme.Card goldPanel = new Theme.Card(new FlowLayout(FlowLayout.CENTER, 9, 2), Theme.PANEL, 10);
         goldPanel.add(new CoinMark());
-        goldPanel.add(Theme.label("GOLD", Theme.sans(Font.BOLD, 10), Theme.MUTED));
+        goldPanel.add(Theme.label("GOLD", Theme.sans(Font.BOLD, 12), Theme.MUTED));
         goldPanel.add(goldText);
         stats.add(goldPanel);
         bar.add(brand, BorderLayout.WEST);
@@ -186,7 +186,7 @@ public class MainFrame extends JFrame implements AccountPage.Host {
                     new int[]{y + 1, y + 7, y + 27, y + 36, y + 43, y + 36, y + 27, y + 7}, 8);
             g.setPaint(new GradientPaint(0, y, new Color(0x554321), 0, y + 44, new Color(0x171A21)));
             g.fillPolygon(shield); g.setColor(Theme.GOLD); g.setStroke(new BasicStroke(1.5f)); g.drawPolygon(shield);
-            g.setFont(Theme.serif(Font.BOLD, 13)); g.setColor(Theme.GOLD);
+            g.setFont(Theme.serif(Font.BOLD, 15)); g.setColor(Theme.GOLD);
             FontMetrics fm = g.getFontMetrics(); g.drawString("WA", x + 21 - fm.stringWidth("WA") / 2, y + 25);
             g.dispose();
         }
@@ -198,7 +198,7 @@ public class MainFrame extends JFrame implements AccountPage.Host {
             Graphics2D g = (Graphics2D) graphics.create(); Theme.smooth(g);
             g.setColor(new Color(0xA87B2D)); g.fillOval(2, 2, 18, 18);
             g.setColor(new Color(0xF5D888)); g.setStroke(new BasicStroke(1.2f)); g.drawOval(2, 2, 18, 18);
-            g.setFont(Theme.serif(Font.BOLD, 12)); FontMetrics fm = g.getFontMetrics();
+            g.setFont(Theme.serif(Font.BOLD, 14)); FontMetrics fm = g.getFontMetrics();
             g.drawString("G", 11 - fm.stringWidth("G") / 2, 15); g.dispose();
         }
     }
@@ -232,7 +232,7 @@ public class MainFrame extends JFrame implements AccountPage.Host {
 
         panel.setOpaque(false);
         panel.setPreferredSize(new Dimension(150, 43));
-        JLabel heading = Theme.label(title, Theme.sans(Font.BOLD, 10), color);
+        JLabel heading = Theme.label(title, Theme.sans(Font.BOLD, 12), color);
         progress.setPreferredSize(new Dimension(90, 8));
         JPanel valuePanel = new JPanel(new BorderLayout(8, 0)); valuePanel.setOpaque(false);
         valuePanel.add(progress, BorderLayout.CENTER); valuePanel.add(value, BorderLayout.EAST);
@@ -297,11 +297,10 @@ public class MainFrame extends JFrame implements AccountPage.Host {
                 14
         ).stripe(Theme.GOLD);
 
-        JLabel profileTitle = Theme.label("PETUALANG", Theme.sans(Font.BOLD, 10), Theme.GOLD);
-        who.setFont(Theme.serif(Font.BOLD, 17));
+        JLabel profileTitle = Theme.label("PETUALANG", Theme.sans(Font.BOLD, 12), Theme.GOLD);
+        who.setFont(Theme.serif(Font.BOLD, 19));
         who.setForeground(Theme.TEXT);
-        who.setFont(Theme.serif(Font.BOLD, 17));
-        lvl.setFont(Theme.sans(Font.BOLD, 11));
+        lvl.setFont(Theme.sans(Font.BOLD, 13));
         lvl.setForeground(Theme.MUTED);
         JPanel identity = new JPanel(new BorderLayout(11, 0)); identity.setOpaque(false);
         identity.add(new HeroSigil(), BorderLayout.WEST);
@@ -329,14 +328,14 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         profileContent.add(Box.createVerticalStrut(16));
         profileContent.add(new Theme.Divider());
         profileContent.add(Box.createVerticalStrut(13));
-        profileContent.add(Theme.label("PERJALANAN LEVEL", Theme.sans(Font.BOLD, 9), Theme.MUTED));
+        profileContent.add(Theme.label("PERJALANAN LEVEL", Theme.sans(Font.BOLD, 12), Theme.MUTED));
         profileContent.add(Box.createVerticalStrut(7));
         profileContent.add(expPanel);
 
         profile.add(profileContent, BorderLayout.CENTER);
 
         // Menu navigasi
-        JLabel menuTitle = Theme.label("JELAJAHI DUNIA", Theme.sans(Font.BOLD, 10), Theme.MUTED);
+        JLabel menuTitle = Theme.label("JELAJAHI DUNIA", Theme.sans(Font.BOLD, 12), Theme.MUTED);
 
         navBox.removeAll();
         navBox.setOpaque(false);
@@ -362,21 +361,21 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         out.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
         out.addActionListener(e -> {
-            int confirm = JOptionPane.showConfirmDialog(
+            boolean confirmed = GameDialog.confirm(
                     this,
-                    "Apakah kamu yakin ingin keluar dari permainan?",
-                    "Konfirmasi Logout",
-                    JOptionPane.YES_NO_OPTION,
-                    JOptionPane.QUESTION_MESSAGE
+                    "Keluar dari Permainan",
+                    "Apakah kamu yakin ingin keluar dari permainan dan kembali ke layar masuk?",
+                    "Keluar",
+                    Theme.RED
             );
 
-            if (confirm == JOptionPane.YES_OPTION) {
+            if (confirmed) {
                 signOut();
             }
         });
 
         JPanel lower = new JPanel(new BorderLayout(0, 8)); lower.setOpaque(false);
-        JLabel location = Theme.label("HAVEN  •  SAFE OUTPOST", Theme.sans(Font.BOLD, 9), Theme.MUTED);
+        JLabel location = Theme.label("HAVEN  •  SAFE OUTPOST", Theme.sans(Font.BOLD, 12), Theme.MUTED);
         location.setHorizontalAlignment(SwingConstants.CENTER);
         lower.add(location, BorderLayout.NORTH); lower.add(out, BorderLayout.SOUTH);
         side.add(profile, BorderLayout.NORTH);
@@ -425,14 +424,26 @@ public class MainFrame extends JFrame implements AccountPage.Host {
     private List<Entry> buyEntries() {
         List<Entry> out = new ArrayList<>();
         for (Item it : s.shop().catalog()) {
-            int maxAffordable = it.getPrice() <= 0 ? 0 : Math.min(99, player.getGold() / it.getPrice());
             out.add(new Entry(it.getName(), it.getCategory(), info(it), Theme.rarity(it.getRarity()), "", it.getPrice() + " gold", "Beli",
-                    maxAffordable > 0, () -> {
-                        Integer quantity = chooseQuantity("Beli " + it.getName(), maxAffordable);
-                        if (quantity == null) return;
-                        toast(s.shop().buyItem(player, it.getName(), quantity));
-                        reload();
-                    }));
+                    true, () -> {
+                Integer quantity = GameDialog.promptQuantity(this, "Beli " + it.getName(), "Jumlah beli");
+                if (quantity == null) return;
+
+                long totalCost = (long) it.getPrice() * quantity;
+                if (player.getGold() < totalCost) {
+                    GameDialog.alert(
+                            this,
+                            "Gold Tidak Mencukupi",
+                            "Gold kamu (" + player.getGold() + " gold) tidak cukup untuk membeli "
+                                    + quantity + "x " + it.getName() + " seharga " + totalCost + " gold.",
+                            Theme.HP
+                    );
+                    return;
+                }
+
+                toast(s.shop().buyItem(player, it.getName(), quantity));
+                reload();
+            }));
         }
         return out;
     }
@@ -454,15 +465,7 @@ public class MainFrame extends JFrame implements AccountPage.Host {
     }
 
     private Integer chooseQuantity(String title, int maximum) {
-        if (maximum < 1) return null;
-        JSpinner amount = new JSpinner(new SpinnerNumberModel(1, 1, maximum, 1));
-        JPanel prompt = new JPanel(new BorderLayout(12, 0));
-        prompt.setOpaque(false);
-        prompt.add(Theme.label("Jumlah (maks. " + maximum + ")", Theme.SMALL, Theme.TEXT), BorderLayout.WEST);
-        prompt.add(amount, BorderLayout.EAST);
-        int choice = JOptionPane.showConfirmDialog(this, prompt, title,
-                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-        return choice == JOptionPane.OK_OPTION ? (Integer) amount.getValue() : null;
+        return GameDialog.promptQuantity(this, title, "Jumlah", maximum);
     }
 
     private List<Entry> craftEntries() {
@@ -586,7 +589,9 @@ public class MainFrame extends JFrame implements AccountPage.Host {
 
     public void toast(String msg) { toast.setText(msg); toastTimer.restart(); }
 
-    private void error(Exception ex) { JOptionPane.showMessageDialog(this, String.valueOf(ex.getMessage()), "Terjadi kesalahan", JOptionPane.ERROR_MESSAGE); }
+    private void error(Exception ex) {
+        GameDialog.alert(this, "Terjadi Kesalahan", String.valueOf(ex.getMessage()), Theme.HP);
+    }
 
     private void updateBars() {
         hp.set(player.getHp(), player.getMaxHp()); hpText.setText(player.getHp() + "/" + player.getMaxHp());

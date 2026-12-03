@@ -61,9 +61,9 @@ public final class Theme {
     public static final String SERIF = pick(Font.SERIF, "Georgia", "Palatino Linotype", "Book Antiqua", "Cambria");
     public static final String SANS = pick(Font.SANS_SERIF, "Segoe UI", "Inter", "Helvetica Neue", "Roboto", "Arial");
 
-    public static final Font TITLE = new Font(SERIF, Font.BOLD, 28), H2 = new Font(SERIF, Font.BOLD, 17),
-            BODY = new Font(SANS, Font.PLAIN, 13), BOLD = new Font(SANS, Font.BOLD, 13),
-            SMALL = new Font(SANS, Font.PLAIN, 12), BIG = new Font(SANS, Font.BOLD, 22);
+    public static final Font TITLE = new Font(SERIF, Font.BOLD, 30), H2 = new Font(SERIF, Font.BOLD, 20),
+            BODY = new Font(SANS, Font.PLAIN, 15), BOLD = new Font(SANS, Font.BOLD, 15),
+            SMALL = new Font(SANS, Font.PLAIN, 14), BIG = new Font(SANS, Font.BOLD, 24);
 
     /** Font judul dengan ukuran bebas (dipakai logo dan lambang). */
     public static Font serif(int style, int size) { return new Font(SERIF, style, size); }
@@ -79,6 +79,21 @@ public final class Theme {
     public static void install() {
         UIManager.put("Button.disabledText", new Color(0x6A6E7A));
         UIManager.put("Button.font", BOLD);
+        UIManager.put("Label.font", BODY);
+        UIManager.put("TextField.font", BODY);
+        UIManager.put("PasswordField.font", BODY);
+        UIManager.put("TextArea.font", BODY);
+        UIManager.put("TextPane.font", BODY);
+        UIManager.put("EditorPane.font", BODY);
+        UIManager.put("ComboBox.font", BODY);
+        UIManager.put("CheckBox.font", BODY);
+        UIManager.put("RadioButton.font", BODY);
+        UIManager.put("List.font", BODY);
+        UIManager.put("Menu.font", BODY);
+        UIManager.put("MenuItem.font", BODY);
+        UIManager.put("Table.font", BODY);
+        UIManager.put("TableHeader.font", BOLD);
+        UIManager.put("TitledBorder.font", H2);
         UIManager.put("OptionPane.background", PANEL);
         UIManager.put("Panel.background", BG);
         UIManager.put("OptionPane.messageForeground", TEXT);
@@ -464,8 +479,8 @@ public final class Theme {
         private final String text; private final Color color;
         public Pill(String text, Color color) {
             this.text = text; this.color = color;
-            FontMetrics fm = getFontMetrics(SMALL.deriveFont(Font.BOLD, 11f));
-            setPreferredSize(new Dimension(fm.stringWidth(text) + 18, 20));
+            FontMetrics fm = getFontMetrics(SMALL.deriveFont(Font.BOLD, 13f));
+            setPreferredSize(new Dimension(fm.stringWidth(text) + 20, 24));
         }
         @Override protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create(); smooth(g2);
@@ -473,7 +488,7 @@ public final class Theme {
             g2.fillRoundRect(0, 0, getWidth(), getHeight(), getHeight(), getHeight());
             g2.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 140));
             g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, getHeight(), getHeight());
-            g2.setFont(SMALL.deriveFont(Font.BOLD, 11f)); g2.setColor(color);
+            g2.setFont(SMALL.deriveFont(Font.BOLD, 13f)); g2.setColor(color);
             FontMetrics fm = g2.getFontMetrics();
             g2.drawString(text, (getWidth() - fm.stringWidth(text)) / 2, (getHeight() + fm.getAscent() - fm.getDescent()) / 2);
             g2.dispose();
@@ -501,11 +516,15 @@ public final class Theme {
 
         public Log(String title) {
             super(new BorderLayout(0, 10), PANEL, 16);
+            // Beri ruang minimum agar catatan tetap terbaca pada jendela yang pendek.
+            setPreferredSize(new Dimension(400, 180));
+            setMinimumSize(new Dimension(0, 160));
             JPanel head = new JPanel(new BorderLayout(0, 8)); head.setOpaque(false);
             head.add(label(title, H2, TEXT), BorderLayout.NORTH); head.add(new Divider(), BorderLayout.SOUTH);
             add(head, BorderLayout.NORTH);
             pane.setEditable(false); pane.setOpaque(false); pane.setFocusable(false);
-            pane.setFont(sans(Font.PLAIN, 14)); pane.setMargin(new Insets(2, 2, 2, 8));
+            pane.setFont(sans(Font.PLAIN, 16)); pane.setForeground(TEXT);
+            pane.setMargin(new Insets(4, 3, 4, 8));
             write("Petualanganmu akan tercatat di sini.", MUTED, false, 0f, false);
             add(scroll(pane), BorderLayout.CENTER);
         }
@@ -534,10 +553,11 @@ public final class Theme {
                 int start = doc.getLength();
                 SimpleAttributeSet a = new SimpleAttributeSet();
                 StyleConstants.setForeground(a, animate ? PANEL : color); StyleConstants.setBold(a, bold);
-                StyleConstants.setFontFamily(a, SANS); StyleConstants.setFontSize(a, above > 0 ? 12 : 14);
+                StyleConstants.setFontFamily(a, SANS); StyleConstants.setFontSize(a, above > 0 ? 16 : 16);
                 doc.insertString(start, text + "\n", a);
                 SimpleAttributeSet p = new SimpleAttributeSet();
-                StyleConstants.setSpaceAbove(p, above); StyleConstants.setSpaceBelow(p, 5f);
+                StyleConstants.setSpaceAbove(p, above); StyleConstants.setSpaceBelow(p, 7f);
+                StyleConstants.setLineSpacing(p, 0.08f);
                 doc.setParagraphAttributes(start, text.length() + 1, p, false);
                 pane.setCaretPosition(doc.getLength());
                 if (animate) fade(start, text.length(), color);

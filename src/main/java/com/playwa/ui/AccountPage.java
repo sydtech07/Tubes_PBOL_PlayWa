@@ -3,7 +3,6 @@ package com.playwa.ui;
 import com.playwa.model.Player;
 import com.playwa.service.AccountService;
 import javax.swing.*;
-import javax.swing.border.EmptyBorder;
 import java.awt.*;
 
 /** Halaman akun: info, ganti nama (berbayar), reset, dan hapus akun. */
@@ -54,7 +53,7 @@ class AccountPage extends JPanel implements Page {
     private Theme.Card renameCard() {
         Theme.Card card = new Theme.Card(new BorderLayout(0, 10), Theme.PANEL, 16);
         JLabel note = Theme.label("<html>Mengganti nama karakter dikenai biaya <b>" + AccountService.RENAME_COST
-            + " gold</b>. Nama 3-20 karakter.</html>", Theme.BODY, Theme.MUTED);
+                + " gold</b>. Nama 3-20 karakter.</html>", Theme.BODY, Theme.MUTED);
         Theme.style(newName); newName.setPreferredSize(new Dimension(260, 40));
         newName.addActionListener(e -> rename());
         renameBtn.addActionListener(e -> rename());
@@ -70,9 +69,9 @@ class AccountPage extends JPanel implements Page {
         Theme.Card card = new Theme.Card(new BorderLayout(0, 12), Theme.PANEL, 16).stripe(Theme.HP);
         JPanel row = new JPanel(new GridLayout(1, 2, 12, 0)); row.setOpaque(false);
         row.add(action("Reset akun", "Level, gold, equipment, dan seluruh inventori kembali ke awal. Nama dan password tetap.",
-            "Reset akun", new Color(0x7A5A1E), this::reset));
+                "Reset akun", new Color(0x7A5A1E), this::reset));
         row.add(action("Hapus akun", "Akun dan semua datanya dihapus permanen. Tidak bisa dikembalikan.",
-            "Hapus akun", new Color(0x8A2A32), this::delete));
+                "Hapus akun", new Color(0x8A2A32), this::delete));
         card.add(Theme.label("Zona Berbahaya", Theme.H2, Theme.HP), BorderLayout.NORTH); card.add(row, BorderLayout.CENTER);
         return card;
     }
@@ -86,11 +85,30 @@ class AccountPage extends JPanel implements Page {
         return c;
     }
 
+    private Window ownerWindow() {
+        return SwingUtilities.getWindowAncestor(this);
+    }
+
     private void rename() {
         String name = newName.getText().trim();
-        int ok = JOptionPane.showConfirmDialog(this, "Ganti nama menjadi \"" + name + "\"?\nBiaya " + AccountService.RENAME_COST + " gold.",
-            "Ganti nama", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
-        if (ok != JOptionPane.YES_OPTION) return;
+        if (name.isEmpty()) {
+            name = GameDialog.promptText(
+                    ownerWindow(),
+                    "Ganti Nama Karakter",
+                    "Masukkan nama karakter baru (3-20 karakter, biaya " + AccountService.RENAME_COST + " gold):",
+                    host.player().getName(),
+                    "Lanjutkan"
+            );
+            if (name == null) return;
+        }
+        boolean ok = GameDialog.confirm(
+                ownerWindow(),
+                "Ganti Nama Karakter",
+                "Ganti nama karakter menjadi \"" + name + "\"?\nBiaya: " + AccountService.RENAME_COST + " gold.",
+                "Ganti Nama",
+                Theme.GOLD_DARK
+        );
+        if (!ok) return;
         try {
             String msg = host.services().account().renameCharacter(host.player(), name);
             newName.setText(""); host.reload(); host.toast(msg);
@@ -98,30 +116,45 @@ class AccountPage extends JPanel implements Page {
     }
 
     private void reset() {
-        String pw = askPassword("Reset akun", "Semua progres dan isi inventori akan hilang. Lanjutkan?");
+        String pw = GameDialog.promptPassword(
+                ownerWindow(),
+                "Reset Akun",
+                "Semua progres, level, gold, dan isi inventori akan hilang serta kembali ke awal. Lanjutkan?",
+                "Reset Akun",
+                Theme.WARNING
+        );
         if (pw == null) return;
-        try { String msg = host.services().account().resetAccount(host.player(), pw); host.reload(); host.toast(msg); }
-        catch (IllegalArgumentException ex) { fail(ex.getMessage()); }
+        try {
+            String msg = host.services().account().resetAccount(host.player(), pw);
+            host.reload();
+            host.toast(msg);
+        } catch (IllegalArgumentException ex) { fail(ex.getMessage()); }
     }
 
     private void delete() {
-        String pw = askPassword("Hapus akun", "Akun akan dihapus PERMANEN beserta semua datanya. Lanjutkan?");
+        String pw = GameDialog.promptPassword(
+                ownerWindow(),
+                "Hapus Akun",
+                "Akun akan dihapus PERMANEN beserta semua datanya dan tidak bisa dikembalikan. Lanjutkan?",
+                "Hapus Permanen",
+                Theme.RED
+        );
         if (pw == null) return;
         try {
             host.services().account().deleteAccount(host.player(), pw);
-            JOptionPane.showMessageDialog(this, "Akunmu sudah dihapus. Sampai jumpa, petualang!", "Akun dihapus", JOptionPane.INFORMATION_MESSAGE);
+            GameDialog.alert(
+                    ownerWindow(),
+                    "Akun Dihapus",
+                    "Akunmu sudah dihapus permanen. Sampai jumpa, petualang!",
+                    Theme.GOLD_DARK
+            );
             host.signOut();
         } catch (IllegalArgumentException ex) { fail(ex.getMessage()); }
     }
 
-    private String askPassword(String title, String warning) {
-        JPasswordField pf = new JPasswordField(); Theme.style(pf);
-        Object[] msg = {warning, Box.createVerticalStrut(8), "Masukkan password untuk konfirmasi:", pf};
-        int r = JOptionPane.showConfirmDialog(this, msg, title, JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
-        return r == JOptionPane.OK_OPTION ? new String(pf.getPassword()) : null;
+    private void fail(String message) {
+        GameDialog.alert(ownerWindow(), "Gagal", message, Theme.HP);
     }
-
-    private void fail(String message) { JOptionPane.showMessageDialog(this, message, "Gagal", JOptionPane.ERROR_MESSAGE); }
 
     @Override public void refresh() {
         Player p = host.player();

@@ -126,7 +126,7 @@ public class ItemBrowser extends JPanel implements Page {
 
             button.setFont(Theme.SMALL);
             button.setBorder(
-                    new EmptyBorder(7, 13, 7, 13)
+                    new EmptyBorder(8, 14, 8, 14)
             );
 
             button.addActionListener(e -> {
@@ -141,11 +141,11 @@ public class ItemBrowser extends JPanel implements Page {
         Theme.style(search);
 
         search.setPreferredSize(
-                new Dimension(280, 38)
+                new Dimension(280, 42)
         );
 
         search.setMaximumSize(
-                new Dimension(280, 38)
+                new Dimension(280, 42)
         );
 
         search.setToolTipText("Cari nama item");
@@ -316,7 +316,7 @@ public class ItemBrowser extends JPanel implements Page {
         ).stripe(accent);
 
         card.setPreferredSize(
-                new Dimension(240, 165)
+                new Dimension(240, 188)
         );
 
         JPanel header = new JPanel(
@@ -367,6 +367,15 @@ public class ItemBrowser extends JPanel implements Page {
         details.add(Box.createVerticalStrut(9));
         details.add(description);
 
+        // Ikon yang sama dipakai oleh Inventory, Pasar, dan Crafting.
+        JLabel itemImage = new JLabel(ItemImage.icon(entry.name(), 68));
+        itemImage.setOpaque(false);
+        itemImage.setPreferredSize(new Dimension(78, 78));
+        itemImage.setMinimumSize(new Dimension(78, 78));
+        itemImage.setHorizontalAlignment(SwingConstants.CENTER);
+        itemImage.setVerticalAlignment(SwingConstants.CENTER);
+        itemImage.setBorder(new EmptyBorder(0, 0, 0, 10));
+
         JPanel footer = new JPanel(
                 new BorderLayout(8, 0)
         );
@@ -406,6 +415,7 @@ public class ItemBrowser extends JPanel implements Page {
             );
         }
 
+        card.add(itemImage, BorderLayout.WEST);
         card.add(details, BorderLayout.CENTER);
         card.add(footer, BorderLayout.SOUTH);
 

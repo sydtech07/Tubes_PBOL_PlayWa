@@ -34,7 +34,16 @@ class HomePage extends JPanel implements Page {
         right.setPreferredSize(new Dimension(410, 0));
         right.add(actions(), BorderLayout.NORTH); right.add(log, BorderLayout.CENTER);
 
-        add(left, BorderLayout.CENTER); add(right, BorderLayout.EAST);
+        // Kolom kiri dapat digulir pada layar pendek. Ini mencegah kartu perlengkapan
+        // dipaksa menjadi terlalu pendek hingga ikon dan nama slot terpotong.
+        JScrollPane leftScroll = Theme.scroll(left);
+        leftScroll.setBorder(null);
+        leftScroll.setOpaque(false);
+        leftScroll.getViewport().setOpaque(false);
+        leftScroll.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
+        leftScroll.getVerticalScrollBar().setUnitIncrement(22);
+
+        add(leftScroll, BorderLayout.CENTER); add(right, BorderLayout.EAST);
     }
 
     private static JLabel stat() { return Theme.label(" ", Theme.BIG, Theme.TEXT); }
@@ -45,7 +54,7 @@ class HomePage extends JPanel implements Page {
         JPanel head = new JPanel(); head.setOpaque(false); head.setLayout(new BoxLayout(head, BoxLayout.Y_AXIS));
         JPanel identity = new JPanel(new BorderLayout(12, 0)); identity.setOpaque(false);
         JPanel titles = new JPanel(); titles.setOpaque(false); titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
-        titles.add(Theme.label("PETUALANG TERPILIH", Theme.sans(Font.BOLD, 10), Theme.GOLD));
+        titles.add(Theme.label("PETUALANG TERPILIH", Theme.sans(Font.BOLD, 12), Theme.GOLD));
         titles.add(Box.createVerticalStrut(3)); titles.add(name);
         titles.add(Box.createVerticalStrut(3));
         titles.add(Theme.label("Perjalananmu di dunia Haven dimulai dari sini.", Theme.SMALL, Theme.MUTED));
@@ -61,7 +70,7 @@ class HomePage extends JPanel implements Page {
 
         JPanel xp = new JPanel(new BorderLayout(0, 8)); xp.setOpaque(false);
         JPanel xpHead = new JPanel(new BorderLayout()); xpHead.setOpaque(false);
-        xpHead.add(Theme.label("PENGALAMAN", Theme.sans(Font.BOLD, 10), Theme.MUTED), BorderLayout.WEST); xpHead.add(expText, BorderLayout.EAST);
+        xpHead.add(Theme.label("PENGALAMAN", Theme.sans(Font.BOLD, 12), Theme.MUTED), BorderLayout.WEST); xpHead.add(expText, BorderLayout.EAST);
         exp.setPreferredSize(new Dimension(100, 10));
         xp.add(xpHead, BorderLayout.NORTH); xp.add(exp, BorderLayout.CENTER);
 
@@ -90,9 +99,24 @@ class HomePage extends JPanel implements Page {
         return card;
     }
 
+    private JPanel itemIconBadge(String itemName, Color accent) {
+        Theme.Card badge = new Theme.Card(new BorderLayout(), Theme.PANEL, 10);
+        badge.setPreferredSize(new Dimension(48, 48));
+        badge.setMinimumSize(new Dimension(48, 48));
+        badge.setMaximumSize(new Dimension(48, 48));
+        badge.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(accent.darker(), 1),
+                new EmptyBorder(4, 4, 4, 4)
+        ));
+        JLabel iconLabel = new JLabel(ItemImage.icon(itemName, 36), SwingConstants.CENTER);
+        iconLabel.setOpaque(false);
+        badge.add(iconLabel, BorderLayout.CENTER);
+        return badge;
+    }
+
     private Theme.Card slot(String key, String label, String itemName) {
-        Theme.Card c = new Theme.Card(new BorderLayout(0, 5), Theme.PANEL2, 12);
-        c.setPreferredSize(new Dimension(215, 108));
+        Theme.Card c = new Theme.Card(new BorderLayout(0, 6), Theme.PANEL2, 12);
+        c.setPreferredSize(new Dimension(215, 142));
         JLabel cap = new JLabel(label.toUpperCase(), Theme.icon(key, Theme.MUTED, 15), SwingConstants.LEFT);
         cap.setFont(Theme.SMALL);
         cap.setForeground(Theme.MUTED);
@@ -110,9 +134,20 @@ class HomePage extends JPanel implements Page {
         JPanel top = new JPanel(new BorderLayout()); top.setOpaque(false);
         top.add(cap, BorderLayout.WEST);
         if (it != null) top.add(Theme.label(it.getRarity().getLabel(), Theme.SMALL, col), BorderLayout.EAST);
-        JPanel mid = new JPanel(); mid.setOpaque(false); mid.setLayout(new BoxLayout(mid, BoxLayout.Y_AXIS));
-        mid.add(Theme.label(itemName, Theme.serif(Font.BOLD, 15), col)); mid.add(Box.createVerticalStrut(2));
-        if (it != null) mid.add(Theme.label(it.getDescription(), Theme.SMALL, Theme.MUTED));
+
+        JPanel info = new JPanel(); info.setOpaque(false); info.setLayout(new BoxLayout(info, BoxLayout.Y_AXIS));
+        info.add(Theme.label(itemName, Theme.serif(Font.BOLD, 15), col));
+        if (it != null) {
+            info.add(Box.createVerticalStrut(2));
+            JLabel desc = Theme.label("<html><body style='width:140px'>" + it.getDescription() + "</body></html>", Theme.SMALL, Theme.MUTED);
+            info.add(desc);
+        }
+
+        JPanel mid = new JPanel(new BorderLayout(10, 0));
+        mid.setOpaque(false);
+        mid.add(itemIconBadge(itemName, col), BorderLayout.WEST);
+        mid.add(info, BorderLayout.CENTER);
+
         Theme.Btn remove = new Theme.Btn("Lepas", Theme.RED); remove.setFont(Theme.SMALL);
         remove.setBorder(new EmptyBorder(4, 12, 4, 12));
         remove.addActionListener(e -> { Player p = m.player(); p.unequip(key); m.services().players().save(p); m.reload(); });
@@ -123,7 +158,9 @@ class HomePage extends JPanel implements Page {
 
     // ---- aksi cepat ----
     private JPanel actions() {
-        Theme.Card card = new Theme.Card(new BorderLayout(0, 12), Theme.PANEL, 16);
+        Theme.Card card = new Theme.Card(new BorderLayout(0, 10), Theme.PANEL, 14);
+        // Sisakan area yang cukup untuk Catatan Petualangan di bawah panel aksi.
+        card.setPreferredSize(new Dimension(410, 325));
         JPanel heading = new JPanel(); heading.setOpaque(false); heading.setLayout(new BoxLayout(heading, BoxLayout.Y_AXIS));
         heading.add(Theme.label("PAPAN PETUALANGAN", Theme.H2, Theme.TEXT));
         heading.add(Box.createVerticalStrut(3));
@@ -137,7 +174,7 @@ class HomePage extends JPanel implements Page {
     }
 
     private static String html(String title, String desc) {
-        return "<html><b style='font-size:13px'>" + title + "</b><br><span style='font-size:10px;color:#B8C0CC'>" + desc + "</span></html>";
+        return "<html><b style='font-size:15px'>" + title + "</b><br><span style='font-size:13px;color:#B8C0CC'>" + desc + "</span></html>";
     }
 
     private Theme.Btn action(String title, String desc, Color color, java.awt.event.ActionListener l) {
@@ -149,8 +186,8 @@ class HomePage extends JPanel implements Page {
         Theme.Btn b = new Theme.Btn(html(title, desc), color);
         b.setIcon(Theme.icon(glyph, Theme.GOLD, 19));
         b.setIconTextGap(12);
-        b.setHorizontalAlignment(SwingConstants.LEFT); b.setBorder(new EmptyBorder(12, 16, 12, 16));
-        b.setPreferredSize(new Dimension(330, 76));
+        b.setHorizontalAlignment(SwingConstants.LEFT); b.setBorder(new EmptyBorder(9, 15, 9, 15));
+        b.setPreferredSize(new Dimension(330, 72));
         b.addActionListener(l);
         return b;
     }

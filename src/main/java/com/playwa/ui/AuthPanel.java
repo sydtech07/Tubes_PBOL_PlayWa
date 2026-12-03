@@ -270,7 +270,7 @@ class AuthPanel extends JPanel {
             g2.draw(p);
 
             g2.setFont(
-                    new Font("Georgia", Font.BOLD, 17)
+                    new Font(Theme.SERIF, Font.BOLD, 19)
             );
 
             FontMetrics fm = g2.getFontMetrics();

@@ -33,10 +33,10 @@ final class BattleDialog extends JDialog {
     private final Theme.Bar heroHp = new Theme.Bar(Theme.HP), enemyHp = new Theme.Bar(new Color(0xE78B58));
     private final JLabel heroHpText = Theme.label("", Theme.SMALL, Theme.TEXT);
     private final JLabel enemyHpText = Theme.label("", Theme.SMALL, Theme.TEXT);
-    private final JLabel heroTitle = Theme.label("", Theme.sans(Font.BOLD, 9), Theme.HP);
-    private final JLabel enemyTitle = Theme.label("", Theme.sans(Font.BOLD, 9), new Color(0xE78B58));
+    private final JLabel heroTitle = Theme.label("", Theme.sans(Font.BOLD, 12), Theme.HP);
+    private final JLabel enemyTitle = Theme.label("", Theme.sans(Font.BOLD, 12), new Color(0xE78B58));
     private final JLabel encounterTitle = Theme.label("", Theme.serif(Font.BOLD, 24), Theme.TEXT);
-    private final JLabel roundLabel = Theme.label("", Theme.sans(Font.BOLD, 11), Theme.GOLD);
+    private final JLabel roundLabel = Theme.label("", Theme.sans(Font.BOLD, 13), Theme.GOLD);
     private final BattleStage stage = new BattleStage();
     private final JTextPane feed = new JTextPane();
     private final StyledDocument document = feed.getStyledDocument();
@@ -82,7 +82,7 @@ final class BattleDialog extends JDialog {
 
         Theme.Card narrative = new Theme.Card(new BorderLayout(0, 8), Theme.PANEL, 12);
         JPanel caption = new JPanel(new BorderLayout()); caption.setOpaque(false);
-        caption.add(Theme.label("CATATAN PERTARUNGAN", Theme.sans(Font.BOLD, 10), Theme.GOLD), BorderLayout.WEST);
+        caption.add(Theme.label("CATATAN PERTARUNGAN", Theme.sans(Font.BOLD, 12), Theme.GOLD), BorderLayout.WEST);
         caption.add(new Theme.Divider(), BorderLayout.SOUTH);
         feed.setEditable(false); feed.setFocusable(false); feed.setOpaque(false);
         feed.setFont(Theme.BODY); feed.setForeground(Theme.TEXT); feed.setMargin(new Insets(3, 3, 3, 8));
@@ -254,7 +254,7 @@ final class BattleDialog extends JDialog {
                     : text.contains("tumbang") || text.contains("kehilangan") ? Theme.HP : Theme.TEXT;
             StyleConstants.setForeground(style, color);
             StyleConstants.setFontFamily(style, Theme.SANS);
-            StyleConstants.setFontSize(style, 13);
+            StyleConstants.setFontSize(style, 15);
             document.insertString(start, text + "\n", style);
             feed.setCaretPosition(document.getLength());
         } catch (javax.swing.text.BadLocationException ignored) { }
@@ -294,14 +294,14 @@ final class BattleDialog extends JDialog {
             if (session == null) return;
             Graphics2D g = (Graphics2D) graphics.create();
             Theme.smooth(g);
-            int width = getWidth(), height = getHeight(), horizon = height * 68 / 100;
+            int width = getWidth(), height = getHeight(), horizon = height * 67 / 100;
             g.setClip(new RoundRectangle2D.Float(0, 0, width, height, 22, 22));
             g.setPaint(new GradientPaint(0, 0, new Color(0x222B3A), 0, height, new Color(0x10141D)));
             g.fillRect(0, 0, width, height);
 
             int centerX = width / 2;
             g.setColor(new Color(229, 185, 87, 24));
-            g.fillOval(centerX - width / 7, -height / 2, width * 2 / 7, height * 7 / 5);
+            g.fillOval(centerX - width / 6, -height / 2, width / 3, height * 7 / 5);
             for (int i = 0; i < 18; i++) {
                 int x = (i * 137 + 41) % Math.max(1, width);
                 int y = (i * 47 + 19) % Math.max(1, horizon - 8);
@@ -310,44 +310,51 @@ final class BattleDialog extends JDialog {
             }
 
             Polygon distantRidge = new Polygon(
-                    new int[]{0, width * 14 / 100, width * 27 / 100, width * 42 / 100,
-                            width * 56 / 100, width * 71 / 100, width * 85 / 100, width},
-                    new int[]{horizon, height * 42 / 100, height * 58 / 100, height * 35 / 100,
-                            height * 57 / 100, height * 43 / 100, height * 59 / 100, height * 40 / 100}, 8);
+                    new int[]{0, width * 16 / 100, width * 32 / 100, centerX,
+                            width * 68 / 100, width * 84 / 100, width},
+                    new int[]{horizon, height * 43 / 100, height * 55 / 100, height * 44 / 100,
+                            height * 55 / 100, height * 43 / 100, horizon}, 7);
             g.setColor(new Color(0x293548));
             g.fillPolygon(distantRidge);
+
             Polygon nearRidge = new Polygon(
-                    new int[]{0, width * 12 / 100, width * 26 / 100, width * 39 / 100,
-                            width * 54 / 100, width * 68 / 100, width * 84 / 100, width},
-                    new int[]{horizon + 12, height * 57 / 100, height * 66 / 100, height * 53 / 100,
-                            height * 65 / 100, height * 56 / 100, height * 67 / 100, height * 54 / 100}, 8);
+                    new int[]{0, width * 15 / 100, width * 34 / 100, centerX,
+                            width * 66 / 100, width * 85 / 100, width},
+                    new int[]{horizon + 10, height * 56 / 100, height * 63 / 100, height * 57 / 100,
+                            height * 63 / 100, height * 56 / 100, horizon + 10}, 7);
             g.setColor(new Color(0x19212C));
             g.fillPolygon(nearRidge);
+
             g.setPaint(new GradientPaint(0, horizon, new Color(0x26332F), 0, height, new Color(0x11171A)));
             g.fillRect(0, horizon, width, height - horizon);
             g.setColor(new Color(229, 185, 87, 75));
             g.drawLine(0, horizon, width, horizon);
 
-            int sealSize = Math.min(78, height * 36 / 100);
-            int sealX = centerX - sealSize / 2, sealY = height * 17 / 100;
-            g.setColor(new Color(7, 9, 13, 115));
-            g.fillOval(sealX - 14, sealY - 14, sealSize + 28, sealSize + 28);
-            g.setPaint(new GradientPaint(sealX, sealY, new Color(0x4B3A1F),
-                    sealX + sealSize, sealY + sealSize, new Color(0x171D28)));
-            g.fillOval(sealX, sealY, sealSize, sealSize);
-            g.setColor(new Color(229, 185, 87, 165));
-            g.setStroke(new BasicStroke(1.4f));
-            g.drawOval(sealX, sealY, sealSize, sealSize);
-            g.drawOval(sealX + 8, sealY + 8, sealSize - 16, sealSize - 16);
-            String initial = session.getMonster().getName().substring(0, 1).toUpperCase(Locale.ROOT);
-            g.setFont(Theme.serif(Font.BOLD, 28));
-            FontMetrics initialMetrics = g.getFontMetrics();
-            g.setColor(Theme.GOLD);
-            g.drawString(initial, centerX - initialMetrics.stringWidth(initial) / 2,
-                    sealY + (sealSize + initialMetrics.getAscent() - initialMetrics.getDescent()) / 2);
+            String enemy = session.getMonster().getName();
+            boolean isBoss = session.getMode() == BattleSession.Mode.DUNGEON
+                    && session.getFloor() == session.getFloorCount();
+            int targetSize = Math.max(96, Math.min(134, height * (isBoss ? 62 : 54) / 100));
+            Icon monsterIcon = MonsterImage.icon(enemy, targetSize);
+            int iconW = monsterIcon.getIconWidth();
+            int iconH = monsterIcon.getIconHeight();
+            int iconX = centerX - iconW / 2;
+            int groundY = horizon + 2;
+            int iconY = Math.max(30, groundY - iconH + 4);
+
+            int shadowW = Math.max(54, iconW * 78 / 100);
+            int shadowH = 14;
+            g.setColor(new Color(7, 9, 13, 145));
+            g.fillOval(centerX - shadowW / 2, groundY - shadowH / 2, shadowW, shadowH);
+
+            int auraW = iconW + 18;
+            int auraH = iconH + 12;
+            g.setColor(isBoss ? new Color(229, 185, 87, 42) : new Color(229, 185, 87, 22));
+            g.fillOval(centerX - auraW / 2, iconY + (iconH - auraH) / 2, auraW, auraH);
+
+            monsterIcon.paintIcon(this, g, iconX, iconY);
 
             String location = session.getLocationName().toUpperCase(Locale.ROOT);
-            g.setFont(Theme.sans(Font.BOLD, 10));
+            g.setFont(Theme.sans(Font.BOLD, 12));
             g.setColor(new Color(0xD4B46D));
             g.drawString(location, 22, 24);
             String progress = session.getMode() == BattleSession.Mode.DUNGEON
@@ -356,11 +363,11 @@ final class BattleDialog extends JDialog {
             g.setColor(Theme.MUTED);
             g.drawString(progress, width - g.getFontMetrics().stringWidth(progress) - 22, 24);
 
-            String enemy = session.getMonster().getName();
+            String label = isBoss ? "BOSS • " + enemy : enemy;
             g.setFont(Theme.serif(Font.BOLD, 22));
-            g.setColor(Theme.TEXT);
+            g.setColor(isBoss ? Theme.GOLD : Theme.TEXT);
             FontMetrics enemyMetrics = g.getFontMetrics();
-            g.drawString(enemy, centerX - enemyMetrics.stringWidth(enemy) / 2, height - 29);
+            g.drawString(label, centerX - enemyMetrics.stringWidth(label) / 2, height - 20);
             g.dispose();
         }
     }

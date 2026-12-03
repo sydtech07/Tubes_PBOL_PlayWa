@@ -1,0 +1,282 @@
+package com.playwa.ui;
+
+import javax.imageio.ImageIO;
+import javax.swing.Icon;
+import javax.swing.ImageIcon;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Memuat ikon Pixel Art dari atlas untuk Inventory, Pasar, dan Crafting.
+ * Mendukung grid utama (items-atlas.png) dan grid kustom 4x4 (items-custom-atlas.png).
+ */
+public final class ItemImage {
+
+    private static final String ATLAS_PATH = "/images/items/items-atlas.png";
+    private static final int ATLAS_COLUMNS = 6;
+    private static final int ATLAS_ROWS = 9;
+    private static final int CELL_SIZE = 128;
+
+    private static final String CUSTOM_ATLAS_PATH = "/images/items/items-custom-atlas.png";
+
+    private static final Map<String, Integer> ITEM_INDEX = createItemMap();
+    private static final Map<String, CropRect> CUSTOM_CROPS = createCustomCropMap();
+    private static final Map<String, Icon> CACHE = new HashMap<>();
+
+    private static BufferedImage atlas;
+    private static BufferedImage customAtlas;
+
+    /** Koordinat crop relatif (0.0 - 1.0) terhadap lebar/tinggi customAtlas. */
+    private record CropRect(double x, double y, double w, double h) {}
+
+    private ItemImage() {}
+
+    /** Mengembalikan ikon item dengan ukuran persegi dan rasio tetap. */
+    public static synchronized Icon icon(String itemName, int size) {
+        int safeSize = Math.max(16, size);
+        String normalizedName = normalize(itemName);
+        String cacheKey = normalizedName + "@" + safeSize;
+        return CACHE.computeIfAbsent(cacheKey,
+                ignored -> createIcon(normalizedName, safeSize));
+    }
+
+    private static Icon createIcon(String itemName, int size) {
+        try {
+            BufferedImage tile = extractCustomTile(itemName);
+            if (tile != null) {
+                return new ImageIcon(scalePixelArt(makeBlackTransparent(tile), size));
+            }
+            tile = extractMainAtlasTile(itemName);
+            return new ImageIcon(scalePixelArt(tile, size));
+        } catch (IOException | RuntimeException ex) {
+            System.err.println("Gagal memuat ikon item '" + itemName + "': " + ex.getMessage());
+            return new ImageIcon(new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB));
+        }
+    }
+
+    private static BufferedImage extractCustomTile(String itemName) throws IOException {
+        CropRect rect = CUSTOM_CROPS.get(itemName);
+        if (rect == null) {
+            return null;
+        }
+
+        BufferedImage source = loadCustomAtlas();
+        int x = Math.max(0, (int) Math.round(rect.x() * source.getWidth()));
+        int y = Math.max(0, (int) Math.round(rect.y() * source.getHeight()));
+        int w = Math.max(1, (int) Math.round(rect.w() * source.getWidth()));
+        int h = Math.max(1, (int) Math.round(rect.h() * source.getHeight()));
+
+        if (x >= source.getWidth()) {
+            x = Math.max(0, source.getWidth() - 1);
+        }
+        if (y >= source.getHeight()) {
+            y = Math.max(0, source.getHeight() - 1);
+        }
+        if (x + w > source.getWidth()) {
+            w = source.getWidth() - x;
+        }
+        if (y + h > source.getHeight()) {
+            h = source.getHeight() - y;
+        }
+
+        return source.getSubimage(x, y, w, h);
+    }
+
+    private static BufferedImage extractMainAtlasTile(String itemName) throws IOException {
+        int index = ITEM_INDEX.getOrDefault(itemName, 36);
+        BufferedImage source = loadAtlas();
+
+        int row = index / ATLAS_COLUMNS;
+        int column = index % ATLAS_COLUMNS;
+        int x = column * CELL_SIZE;
+        int y = row * CELL_SIZE;
+
+        if (x + CELL_SIZE > source.getWidth() || y + CELL_SIZE > source.getHeight()) {
+            throw new IOException("Indeks ikon di luar ukuran atlas: " + index);
+        }
+
+        return source.getSubimage(x, y, CELL_SIZE, CELL_SIZE);
+    }
+
+    private static BufferedImage loadAtlas() throws IOException {
+        if (atlas != null) {
+            return atlas;
+        }
+
+        try (var input = ItemImage.class.getResourceAsStream(ATLAS_PATH)) {
+            if (input == null) {
+                throw new IOException("Atlas item tidak ditemukan: " + ATLAS_PATH);
+            }
+
+            atlas = ImageIO.read(input);
+            if (atlas == null) {
+                throw new IOException("Format atlas item tidak valid.");
+            }
+            if (atlas.getWidth() < ATLAS_COLUMNS * CELL_SIZE
+                    || atlas.getHeight() < ATLAS_ROWS * CELL_SIZE) {
+                throw new IOException("Ukuran atlas tidak sesuai dengan grid ikon 6 x 9.");
+            }
+            return atlas;
+        }
+    }
+
+    private static BufferedImage loadCustomAtlas() throws IOException {
+        if (customAtlas != null) {
+            return customAtlas;
+        }
+
+        try (var input = ItemImage.class.getResourceAsStream(CUSTOM_ATLAS_PATH)) {
+            if (input == null) {
+                throw new IOException("Custom atlas item tidak ditemukan: " + CUSTOM_ATLAS_PATH);
+            }
+
+            customAtlas = ImageIO.read(input);
+            if (customAtlas == null) {
+                throw new IOException("Format custom atlas item tidak valid.");
+            }
+            return customAtlas;
+        }
+    }
+
+    private static BufferedImage makeBlackTransparent(BufferedImage source) {
+        int w = source.getWidth();
+        int h = source.getHeight();
+        BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+
+        for (int py = 0; py < h; py++) {
+            for (int px = 0; px < w; px++) {
+                int argb = source.getRGB(px, py);
+                int r = (argb >> 16) & 0xFF;
+                int g = (argb >> 8) & 0xFF;
+                int b = argb & 0xFF;
+                int maxChannel = Math.max(r, Math.max(g, b));
+
+                if (maxChannel <= 14) {
+                    out.setRGB(px, py, 0x00000000);
+                } else if (maxChannel < 34) {
+                    int alpha = (maxChannel - 14) * 255 / 20;
+                    out.setRGB(px, py, (alpha << 24) | (r << 16) | (g << 8) | b);
+                } else {
+                    out.setRGB(px, py, 0xFF000000 | (r << 16) | (g << 8) | b);
+                }
+            }
+        }
+        return out;
+    }
+
+    private static BufferedImage scalePixelArt(BufferedImage source, int size) {
+        BufferedImage scaled = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D graphics = scaled.createGraphics();
+        graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        graphics.setRenderingHint(RenderingHints.KEY_ALPHA_INTERPOLATION,
+                RenderingHints.VALUE_ALPHA_INTERPOLATION_QUALITY);
+
+        double scale = Math.min((double) size / source.getWidth(), (double) size / source.getHeight());
+        int drawW = Math.max(1, (int) Math.round(source.getWidth() * scale));
+        int drawH = Math.max(1, (int) Math.round(source.getHeight() * scale));
+        int offsetX = (size - drawW) / 2;
+        int offsetY = (size - drawH) / 2;
+
+        graphics.drawImage(source, offsetX, offsetY, drawW, drawH, null);
+        graphics.dispose();
+        return scaled;
+    }
+
+    private static String normalize(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+    }
+
+    private static Map<String, CropRect> createCustomCropMap() {
+        Map<String, CropRect> map = new HashMap<>();
+
+        // Baris 1 (y: 0.00 - 0.25)
+        putCustom(map, new CropRect(0.00, 0.00, 0.25, 0.25), "Tombak Kayu");
+        putCustom(map, new CropRect(0.25, 0.00, 0.25, 0.25), "Tombak Prajurit");
+        putCustom(map, new CropRect(0.50, 0.00, 0.25, 0.25), "Belati Bayangan");
+        putCustom(map, new CropRect(0.75, 0.00, 0.25, 0.25), "Tongkat Ranting");
+
+        // Baris 2 (y: 0.25 - 0.50)
+        putCustom(map, new CropRect(0.00, 0.25, 0.25, 0.25), "Tongkat Kristal");
+        putCustom(map, new CropRect(0.25, 0.25, 0.25, 0.25), "Sepatu Kulit");
+        putCustom(map, new CropRect(0.50, 0.25, 0.25, 0.25), "Sepatu Besi");
+        putCustom(map, new CropRect(0.75, 0.25, 0.25, 0.25), "Sepatu Angin");
+
+        // Baris 3 (y: 0.50 - 0.75)
+        putCustom(map, new CropRect(0.00, 0.50, 0.25, 0.25), "Ikan Bakar");
+        putCustom(map, new CropRect(0.25, 0.50, 0.25, 0.25), "Sup Jamur");
+        putCustom(map, new CropRect(0.50, 0.50, 0.25, 0.25), "Pesta Raja");
+        putCustom(map, new CropRect(0.75, 0.50, 0.25, 0.25), "Kulit Slime");
+
+        // Baris 4 (y: 0.75 - 1.00)
+        putCustom(map, new CropRect(0.00, 0.75, 0.25, 0.25), "Kulit Goblin");
+        putCustom(map, new CropRect(0.25, 0.75, 0.25, 0.25), "Taring Serigala");
+        putCustom(map, new CropRect(0.50, 0.75, 0.25, 0.25), "Jamur Hutan");
+        putCustom(map, new CropRect(0.75, 0.75, 0.25, 0.25), "Tanaman Herbal");
+
+        return Map.copyOf(map);
+    }
+
+    private static void putCustom(Map<String, CropRect> map, CropRect rect, String... names) {
+        for (String name : names) {
+            map.put(normalize(name), rect);
+        }
+    }
+
+    private static Map<String, Integer> createItemMap() {
+        Map<String, Integer> map = new HashMap<>();
+
+        // Senjata.
+        put(map, 0, "Pedang Kayu");
+        put(map, 1, "Pedang Besi");
+        put(map, 2, "Pedang Goblin");
+        put(map, 4, "Pedang Baja");
+        put(map, 3, "Pedang Naga");
+        put(map, 46, "Kapak Batu", "Kapak Perang");
+        put(map, 5, "Belati Karat");
+        put(map, 7, "Busur Pendek");
+        put(map, 8, "Busur Elf");
+
+        // Armor dan perlengkapan.
+        put(map, 9, "Topi Kulit");
+        put(map, 10, "Helm Besi");
+        put(map, 12, "Helm Baja");
+        put(map, 16, "Baju Kulit");
+        put(map, 13, "Zirah Besi");
+        put(map, 17, "Zirah Baja");
+
+        // Makanan dan potion.
+        put(map, 34, "Roti");
+        put(map, 33, "Apel");
+        put(map, 32, "Daging Panggang");
+        put(map, 27, "Potion Kecil");
+        put(map, 28, "Potion Besar");
+        put(map, 30, "Elixir Agung");
+
+        // Material crafting.
+        put(map, 49, "Kayu");
+        put(map, 50, "Batu");
+        put(map, 48, "Besi", "Bijih Perak");
+        put(map, 42, "Kulit Orc");
+        put(map, 43, "Sutra Laba-laba");
+        put(map, 40, "Tulang Kerangka");
+        put(map, 51, "Permata Biru");
+        put(map, 52, "Inti Naga");
+
+        return Map.copyOf(map);
+    }
+
+    private static void put(Map<String, Integer> map, int index, String... names) {
+        for (String name : names) {
+            map.put(normalize(name), index);
+        }
+    }
+}

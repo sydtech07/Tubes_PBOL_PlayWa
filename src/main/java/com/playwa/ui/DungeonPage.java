@@ -1,4 +1,3 @@
-
 package com.playwa.ui;
 
 import com.playwa.dungeon.Dungeon;
@@ -7,14 +6,18 @@ import com.playwa.dungeon.DungeonCatalog;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.util.List;
+import java.util.Locale;
 
 class DungeonPage extends JPanel implements Page {
+
+    private static final int REGULAR_MONSTER_ICON_SIZE = 56;
+    private static final int BOSS_MONSTER_ICON_SIZE = 78;
 
     private final MainFrame m;
     private final Theme.Log log;
     private final JPanel list = new JPanel();
     private final JScrollPane dungeonScroll;
-
 
     DungeonPage(MainFrame m, Theme.Log log) {
         super(new GridLayout(1, 2, 16, 0));
@@ -112,7 +115,7 @@ class DungeonPage extends JPanel implements Page {
                 dungeon.getDescription(),
                 Theme.BODY,
                 Theme.MUTED,
-                3
+                2
         );
 
         JPanel information = new JPanel(
@@ -139,27 +142,13 @@ class DungeonPage extends JPanel implements Page {
                 Theme.STA
         ));
 
-        JPanel details = new JPanel();
-        details.setOpaque(false);
-        details.setLayout(
-                new BoxLayout(details, BoxLayout.Y_AXIS)
-        );
-
-        details.add(heading);
-        details.add(Box.createVerticalStrut(10));
-        details.add(description);
-        details.add(Box.createVerticalStrut(12));
-        details.add(information);
-        details.add(Box.createVerticalStrut(12));
+        JPanel monstersPanel = createMonstersShowcase(dungeon, unlocked);
 
         JLabel boss = Theme.label(
                 "BOSS  |  " + dungeon.getBossName(),
                 Theme.BOLD,
                 Theme.HP
         );
-
-        details.add(boss);
-        details.add(Box.createVerticalStrut(7));
 
         JTextArea loot = textBlock(
                 "Hadiah: " + dungeon.getLootSummary(),
@@ -168,6 +157,22 @@ class DungeonPage extends JPanel implements Page {
                 2
         );
 
+        JPanel details = new JPanel();
+        details.setOpaque(false);
+        details.setLayout(
+                new BoxLayout(details, BoxLayout.Y_AXIS)
+        );
+
+        details.add(heading);
+        details.add(Box.createVerticalStrut(8));
+        details.add(description);
+        details.add(Box.createVerticalStrut(10));
+        details.add(information);
+        details.add(Box.createVerticalStrut(10));
+        details.add(monstersPanel);
+        details.add(Box.createVerticalStrut(10));
+        details.add(boss);
+        details.add(Box.createVerticalStrut(6));
         details.add(loot);
 
         Theme.Btn enter = new Theme.Btn(
@@ -177,7 +182,7 @@ class DungeonPage extends JPanel implements Page {
 
         enter.setEnabled(unlocked);
         enter.setPreferredSize(
-                new Dimension(145, 38)
+                new Dimension(155, 42)
         );
 
         enter.addActionListener(e -> m.startDungeon(dungeon, log));
@@ -203,16 +208,101 @@ class DungeonPage extends JPanel implements Page {
         card.add(footer, BorderLayout.SOUTH);
 
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
-
         card.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 280)
-        );
-
-        card.setPreferredSize(
-                new Dimension(500, 260)
+                new Dimension(Integer.MAX_VALUE, 520)
         );
 
         return card;
+    }
+
+    private JPanel createMonstersShowcase(
+            Dungeon dungeon,
+            boolean unlocked
+    ) {
+        Theme.Card showcase = new Theme.Card(
+                new BorderLayout(10, 8),
+                Theme.PANEL,
+                12
+        );
+
+        JLabel title = Theme.label(
+                "MONSTER & BOSS DUNGEON",
+                Theme.SMALL,
+                Theme.GOLD
+        );
+
+        JPanel regularRow = new JPanel(
+                new FlowLayout(FlowLayout.LEFT, 12, 4)
+        );
+        regularRow.setOpaque(false);
+
+        for (String regularMonster : regularMonstersFor(dungeon)) {
+            JLabel badge = new JLabel(
+                    regularMonster,
+                    MonsterImage.icon(regularMonster, REGULAR_MONSTER_ICON_SIZE),
+                    SwingConstants.CENTER
+            );
+            badge.setHorizontalTextPosition(SwingConstants.CENTER);
+            badge.setVerticalTextPosition(SwingConstants.BOTTOM);
+            badge.setIconTextGap(5);
+            badge.setFont(Theme.SMALL);
+            badge.setForeground(unlocked ? Theme.TEXT : Theme.MUTED);
+            badge.setBorder(new EmptyBorder(2, 4, 4, 4));
+            regularRow.add(badge);
+        }
+
+        String bossName = dungeon.getBossName();
+        JPanel bossBox = new JPanel();
+        bossBox.setOpaque(false);
+        bossBox.setLayout(new BoxLayout(bossBox, BoxLayout.Y_AXIS));
+        bossBox.setBorder(new EmptyBorder(0, 10, 4, 6));
+
+        JLabel bossTag = new JLabel("BOSS", SwingConstants.CENTER);
+        bossTag.setFont(Theme.SMALL);
+        bossTag.setForeground(Theme.GOLD);
+        bossTag.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JLabel bossIcon = new JLabel(
+                bossName,
+                MonsterImage.icon(bossName, BOSS_MONSTER_ICON_SIZE),
+                SwingConstants.CENTER
+        );
+        bossIcon.setHorizontalTextPosition(SwingConstants.CENTER);
+        bossIcon.setVerticalTextPosition(SwingConstants.BOTTOM);
+        bossIcon.setIconTextGap(5);
+        bossIcon.setFont(Theme.BOLD);
+        bossIcon.setForeground(Theme.GOLD);
+        bossIcon.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        bossBox.add(bossTag);
+        bossBox.add(Box.createVerticalStrut(2));
+        bossBox.add(bossIcon);
+
+        showcase.add(title, BorderLayout.NORTH);
+        showcase.add(regularRow, BorderLayout.CENTER);
+        showcase.add(bossBox, BorderLayout.EAST);
+
+        return showcase;
+    }
+
+    private List<String> regularMonstersFor(Dungeon dungeon) {
+        String key = dungeon.getName() == null
+                ? ""
+                : dungeon.getName().trim().toLowerCase(Locale.ROOT);
+
+        if (key.contains("gua berlumut")) {
+            return List.of("Slime", "Goblin");
+        }
+        if (key.contains("hutan berbisik")) {
+            return List.of("Serigala", "Laba-laba");
+        }
+        if (key.contains("tambang tua")) {
+            return List.of("Kerangka", "Orc");
+        }
+        if (key.contains("sarang naga")) {
+            return List.of("Orc", "Kerangka");
+        }
+        return List.of();
     }
 
     private JPanel infoBlock(
@@ -241,8 +331,8 @@ class DungeonPage extends JPanel implements Page {
         box.add(heading, BorderLayout.NORTH);
         box.add(data, BorderLayout.CENTER);
 
-        box.setMinimumSize(new Dimension(0, 55));
-        box.setPreferredSize(new Dimension(120, 65));
+        box.setMinimumSize(new Dimension(0, 62));
+        box.setPreferredSize(new Dimension(120, 72));
 
         return box;
     }
