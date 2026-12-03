@@ -7,7 +7,6 @@ import java.awt.*;
 
 /** Halaman akun: info, ganti nama (berbayar), reset, dan hapus akun. */
 class AccountPage extends JPanel implements Page {
-    /** Hal yang dibutuhkan halaman ini dari jendela utama. */
     interface Host {
         Player player();
         Services services();
@@ -17,6 +16,7 @@ class AccountPage extends JPanel implements Page {
     }
 
     private final Host host;
+    private final JLabel profilePhoto = new JLabel();
     private final JLabel username = value(), hero = value(), level = value(), gold = value();
     private final JTextField newName = new JTextField();
     private final Theme.Btn renameBtn = new Theme.Btn("Ganti nama (" + AccountService.RENAME_COST + " gold)", new Color(0x7A5A1E));
@@ -43,10 +43,16 @@ class AccountPage extends JPanel implements Page {
     }
 
     private Theme.Card infoCard() {
-        Theme.Card card = new Theme.Card(new BorderLayout(0, 12), Theme.PANEL, 16);
+        Theme.Card card = new Theme.Card(new BorderLayout(14, 12), Theme.PANEL, 16);
+        profilePhoto.setIcon(CharacterImage.avatar(72));
+        profilePhoto.setPreferredSize(new Dimension(72, 72));
+
         JPanel row = new JPanel(new GridLayout(1, 4, 10, 0)); row.setOpaque(false);
         row.add(box("Username", username)); row.add(box("Nama karakter", hero)); row.add(box("Level", level)); row.add(box("Gold", gold));
-        card.add(Theme.label("Informasi Akun", Theme.H2, Theme.TEXT), BorderLayout.NORTH); card.add(row, BorderLayout.CENTER);
+
+        card.add(Theme.label("Informasi Akun", Theme.H2, Theme.TEXT), BorderLayout.NORTH);
+        card.add(profilePhoto, BorderLayout.WEST);
+        card.add(row, BorderLayout.CENTER);
         return card;
     }
 
@@ -158,6 +164,7 @@ class AccountPage extends JPanel implements Page {
 
     @Override public void refresh() {
         Player p = host.player();
+        profilePhoto.setIcon(CharacterImage.avatar(72));
         username.setText(p.getUsername()); hero.setText(p.getName()); level.setText("" + p.getLevel()); gold.setText(p.getGold() + " gold");
         boolean can = p.getGold() >= AccountService.RENAME_COST;
         renameBtn.setEnabled(can);

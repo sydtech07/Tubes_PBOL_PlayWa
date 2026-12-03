@@ -13,14 +13,13 @@ import java.util.Map;
 
 /**
  * Memuat ikon Pixel Art dari atlas untuk Inventory, Pasar, dan Crafting.
- * Mendukung grid utama (items-atlas.png) dan grid kustom 4x4 (items-custom-atlas.png).
+ * Mendukung grid utama (6x9) dan grid kustom 4x4.
  */
 public final class ItemImage {
 
     private static final String ATLAS_PATH = "/images/items/items-atlas.png";
     private static final int ATLAS_COLUMNS = 6;
     private static final int ATLAS_ROWS = 9;
-    private static final int CELL_SIZE = 128;
 
     private static final String CUSTOM_ATLAS_PATH = "/images/items/items-custom-atlas.png";
 
@@ -48,11 +47,10 @@ public final class ItemImage {
     private static Icon createIcon(String itemName, int size) {
         try {
             BufferedImage tile = extractCustomTile(itemName);
-            if (tile != null) {
-                return new ImageIcon(scalePixelArt(makeBlackTransparent(tile), size));
+            if (tile == null) {
+                tile = extractMainAtlasTile(itemName);
             }
-            tile = extractMainAtlasTile(itemName);
-            return new ImageIcon(scalePixelArt(tile, size));
+            return new ImageIcon(scalePixelArt(makeBlackTransparent(tile), size));
         } catch (IOException | RuntimeException ex) {
             System.err.println("Gagal memuat ikon item '" + itemName + "': " + ex.getMessage());
             return new ImageIcon(new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB));
@@ -91,16 +89,22 @@ public final class ItemImage {
         int index = ITEM_INDEX.getOrDefault(itemName, 36);
         BufferedImage source = loadAtlas();
 
-        int row = index / ATLAS_COLUMNS;
-        int column = index % ATLAS_COLUMNS;
-        int x = column * CELL_SIZE;
-        int y = row * CELL_SIZE;
-
-        if (x + CELL_SIZE > source.getWidth() || y + CELL_SIZE > source.getHeight()) {
-            throw new IOException("Indeks ikon di luar ukuran atlas: " + index);
+        int totalCells = ATLAS_COLUMNS * ATLAS_ROWS;
+        if (index < 0 || index >= totalCells) {
+            throw new IOException("Indeks ikon di luar rentang grid 6x9: " + index);
         }
 
-        return source.getSubimage(x, y, CELL_SIZE, CELL_SIZE);
+        int row = index / ATLAS_COLUMNS;
+        int column = index % ATLAS_COLUMNS;
+
+        int cellW = Math.max(1, source.getWidth() / ATLAS_COLUMNS);
+        int cellH = Math.max(1, source.getHeight() / ATLAS_ROWS);
+        int x = column * cellW;
+        int y = row * cellH;
+        int w = (column == ATLAS_COLUMNS - 1) ? (source.getWidth() - x) : cellW;
+        int h = (row == ATLAS_ROWS - 1) ? (source.getHeight() - y) : cellH;
+
+        return source.getSubimage(x, y, Math.max(1, w), Math.max(1, h));
     }
 
     private static BufferedImage loadAtlas() throws IOException {
@@ -117,9 +121,8 @@ public final class ItemImage {
             if (atlas == null) {
                 throw new IOException("Format atlas item tidak valid.");
             }
-            if (atlas.getWidth() < ATLAS_COLUMNS * CELL_SIZE
-                    || atlas.getHeight() < ATLAS_ROWS * CELL_SIZE) {
-                throw new IOException("Ukuran atlas tidak sesuai dengan grid ikon 6 x 9.");
+            if (atlas.getWidth() < ATLAS_COLUMNS || atlas.getHeight() < ATLAS_ROWS) {
+                throw new IOException("Ukuran atlas terlalu kecil untuk grid ikon 6 x 9.");
             }
             return atlas;
         }
@@ -262,12 +265,13 @@ public final class ItemImage {
         put(map, 30, "Elixir Agung");
 
         // Material crafting.
+        put(map, 48, "Besi");
+        put(map, 53, "Bijih Perak");
         put(map, 49, "Kayu");
         put(map, 50, "Batu");
-        put(map, 48, "Besi", "Bijih Perak");
         put(map, 42, "Kulit Orc");
         put(map, 43, "Sutra Laba-laba");
-        put(map, 40, "Tulang Kerangka");
+        put(map, 44, "Tulang Kerangka");
         put(map, 51, "Permata Biru");
         put(map, 52, "Inti Naga");
 

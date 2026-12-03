@@ -18,6 +18,7 @@ final class JournalPage extends JPanel implements Page {
 
     private final Supplier<Player> player;
     private final GameService game;
+    private final JLabel mcAvatar = new JLabel();
     private final JPanel records = new JPanel();
     private final JScrollPane scroll;
     private final JLabel count = Theme.label("", Theme.SMALL, Theme.MUTED);
@@ -30,7 +31,15 @@ final class JournalPage extends JPanel implements Page {
 
         JPanel heading = new JPanel(new BorderLayout(12, 0));
         heading.setOpaque(false);
-        heading.add(Theme.label("Perburuan dan dungeon tersimpan otomatis.", Theme.SMALL, Theme.MUTED), BorderLayout.WEST);
+
+        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        left.setOpaque(false);
+        mcAvatar.setIcon(CharacterImage.avatar(38));
+        mcAvatar.setPreferredSize(new Dimension(38, 38));
+        left.add(mcAvatar);
+        left.add(Theme.label("Perburuan dan dungeon tersimpan otomatis.", Theme.SMALL, Theme.MUTED));
+
+        heading.add(left, BorderLayout.WEST);
         heading.add(count, BorderLayout.EAST);
         add(heading, BorderLayout.NORTH);
 
@@ -48,6 +57,7 @@ final class JournalPage extends JPanel implements Page {
     }
 
     @Override public void refresh() {
+        mcAvatar.setIcon(CharacterImage.avatar(38));
         records.removeAll();
         List<BattleRecord> recent = game.recentBattles(player.get());
         count.setText(recent.size() + " CATATAN TERAKHIR");

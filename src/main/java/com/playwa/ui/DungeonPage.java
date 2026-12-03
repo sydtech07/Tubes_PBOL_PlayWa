@@ -16,6 +16,8 @@ class DungeonPage extends JPanel implements Page {
 
     private final MainFrame m;
     private final Theme.Log log;
+    private final JLabel mcAvatar = new JLabel();
+    private final JLabel mcSummary = Theme.label("", Theme.SMALL, Theme.MUTED);
     private final JPanel list = new JPanel();
     private final JScrollPane dungeonScroll;
 
@@ -33,14 +35,15 @@ class DungeonPage extends JPanel implements Page {
         );
 
         JPanel content = new Theme.ScrollBody(
-                new BorderLayout()
+                new BorderLayout(0, 10)
         );
 
         content.setBorder(
                 new EmptyBorder(2, 2, 12, 2)
         );
 
-        content.add(list, BorderLayout.NORTH);
+        content.add(mcHeader(), BorderLayout.NORTH);
+        content.add(list, BorderLayout.CENTER);
 
         dungeonScroll = Theme.scroll(content);
 
@@ -58,8 +61,34 @@ class DungeonPage extends JPanel implements Page {
         add(log);
     }
 
+    private JPanel mcHeader() {
+        Theme.Card bar = new Theme.Card(new BorderLayout(12, 0), Theme.PANEL, 12).stripe(Theme.GOLD);
+        bar.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Theme.LINE),
+                new EmptyBorder(8, 12, 8, 12)
+        ));
+
+        mcAvatar.setIcon(CharacterImage.avatar(44));
+        mcAvatar.setPreferredSize(new Dimension(44, 44));
+
+        JPanel textBox = new JPanel();
+        textBox.setOpaque(false);
+        textBox.setLayout(new BoxLayout(textBox, BoxLayout.Y_AXIS));
+        textBox.add(Theme.label("PETUALANG SIAP TEMPUR", Theme.sans(Font.BOLD, 11), Theme.GOLD));
+        textBox.add(Box.createVerticalStrut(2));
+        textBox.add(mcSummary);
+
+        bar.add(mcAvatar, BorderLayout.WEST);
+        bar.add(textBox, BorderLayout.CENTER);
+        return bar;
+    }
+
     @Override
     public void refresh() {
+        mcAvatar.setIcon(CharacterImage.avatar(44));
+        mcSummary.setText(m.player().getName() + "  •  Lv." + m.player().getLevel()
+                + "  •  ATK " + m.player().getTotalAttack() + " / DEF " + m.player().getTotalDefense());
+
         int playerLevel = m.player().getLevel();
 
         list.removeAll();

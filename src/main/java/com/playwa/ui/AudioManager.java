@@ -198,4 +198,13 @@ public final class AudioManager {
                 Math.min(gain.getMaximum(), db)
         ));
     }
+
+    public static synchronized void resetMusicSettings() {
+        menuMusicEnabled = true;
+        battleMusicEnabled = true;
+
+        if (isMenuTrack(current) || isBattleTrack(current)) {
+            applyCurrentTrackState();
+        }
+    }
 }

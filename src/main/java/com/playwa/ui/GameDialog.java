@@ -1,4 +1,3 @@
-
 package com.playwa.ui;
 
 import javax.swing.*;
@@ -50,13 +49,21 @@ final class GameDialog extends JDialog {
                         || normalizedTitle.contains("reset akun")
                         || normalizedTitle.contains("hapus akun");
 
+        JPanel titleRow = new JPanel(new BorderLayout(10, 0));
+        titleRow.setOpaque(false);
+
+        JLabel avatarBadge = new JLabel(CharacterImage.avatar(32));
+        avatarBadge.setPreferredSize(new Dimension(32, 32));
+        titleRow.add(avatarBadge, BorderLayout.WEST);
+
         JLabel heading = Theme.label(
                 title.toUpperCase(),
                 Theme.sans(Font.BOLD, importantDialog ? 18 : 14),
                 importantDialog ? Theme.GOLD : accent
         );
+        titleRow.add(heading, BorderLayout.CENTER);
 
-        header.add(heading, BorderLayout.NORTH);
+        header.add(titleRow, BorderLayout.NORTH);
         header.add(new Theme.Divider(), BorderLayout.SOUTH);
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
@@ -123,7 +130,7 @@ final class GameDialog extends JDialog {
                 "Batal",
                 true,
                 510,
-                275
+                285
         );
 
         dialog.setVisible(true);
@@ -172,7 +179,7 @@ final class GameDialog extends JDialog {
                 "Batal",
                 true,
                 580,
-                285
+                295
         );
 
         dialog.addWindowListener(new WindowAdapter() {
@@ -228,7 +235,7 @@ final class GameDialog extends JDialog {
                 "Batal",
                 true,
                 530,
-                355
+                365
         );
 
         dialog.addWindowListener(new WindowAdapter() {
@@ -300,7 +307,7 @@ final class GameDialog extends JDialog {
                 "Batal",
                 true,
                 510,
-                250
+                260
         );
 
         dialog.setVisible(true);
@@ -421,7 +428,7 @@ final class GameDialog extends JDialog {
                 "",
                 false,
                 500,
-                265
+                275
         );
 
         dialog.setVisible(true);
@@ -502,7 +509,7 @@ final class GameDialog extends JDialog {
                 "",
                 false,
                 700,
-                500
+                510
         );
 
         dialog.setVisible(true);

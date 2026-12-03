@@ -46,6 +46,27 @@ final class BattleDialog extends JDialog {
     private final Theme.Btn retreat = new Theme.Btn("Mundur", new Color(0x2B3038));
     private final Theme.Btn close = new Theme.Btn("Kembali ke Haven", new Color(0x665021));
     private boolean paidOut;
+    private EncounterSummary lastSummary;
+
+    private record EncounterSummary(
+            String encounterName,
+            BattleSession.State state,
+            int exp,
+            int gold,
+            boolean leveledUp,
+            int newLevel,
+            Map<String, Integer> lootCounts,
+            int clearedFloors,
+            int floorCount,
+            boolean isDungeon,
+            int roundsPlayed,
+            int damageDealt,
+            int damageTaken,
+            int criticalHits,
+            int dodges,
+            int itemsUsed,
+            List<String> logs
+    ) {}
 
     BattleDialog(Window owner, BattleSession session, Services services, Theme.Log adventureLog, Runnable onClose) {
         super(owner, "Play W.A | Pertarungan", Dialog.ModalityType.APPLICATION_MODAL);
@@ -62,13 +83,25 @@ final class BattleDialog extends JDialog {
         guard.setIconTextGap(8);
         item.setIconTextGap(8);
         setContentPane(buildContent());
-        attack.addActionListener(e -> { AudioManager.playSfx("/audio/attack.wav"); takeTurn(session::attack); });
-        guard.addActionListener(e -> { AudioManager.playSfx("/audio/guard.wav"); takeTurn(session::defend); });
+        attack.addActionListener(e -> {
+            AudioManager.playSfx("/audio/attack.wav");
+            stage.setMcPose(CharacterImage.Pose.ATTACK);
+            takeTurn(session::attack, () -> stage.setMcPose(CharacterImage.Pose.IDLE), true);
+        });
+        guard.addActionListener(e -> {
+            AudioManager.playSfx("/audio/guard.wav");
+            takeTurn(session::defend, () -> stage.setMcPose(CharacterImage.Pose.IDLE), true);
+        });
         item.addActionListener(e -> chooseItem());
         retreat.addActionListener(e -> confirmRetreat());
         close.addActionListener(e -> {
-            if (session.isComplete() && !paidOut) completeEncounter();
-            else leave();
+            if (session.isComplete() && !paidOut) {
+                completeEncounter();
+            } else if (lastSummary != null) {
+                showResultPopup(lastSummary);
+            } else {
+                leave();
+            }
         });
         drainFeed(); refreshHud();
     }
@@ -78,7 +111,7 @@ final class BattleDialog extends JDialog {
         root.setBackground(Theme.BG);
         root.setBorder(new EmptyBorder(16, 18, 16, 18));
         root.add(buildHeader(), BorderLayout.NORTH);
-        stage.setPreferredSize(new Dimension(900, 215));
+        stage.setPreferredSize(new Dimension(900, 225));
         root.add(stage, BorderLayout.CENTER);
 
         Theme.Card narrative = new Theme.Card(new BorderLayout(0, 8), Theme.PANEL, 12);
@@ -123,7 +156,6 @@ final class BattleDialog extends JDialog {
         outer.add(fighters, BorderLayout.CENTER);
 
         return outer;
-
     }
 
     private Theme.Card healthCard(JLabel title, Theme.Bar bar, JLabel value) {
@@ -136,16 +168,57 @@ final class BattleDialog extends JDialog {
         return card;
     }
 
-    private void takeTurn(Runnable action) {
+    private void takeTurn(Runnable action, Runnable afterReset, boolean allowEnemyCounter) {
         if (session.isComplete()) return;
         setActionsEnabled(false);
+        int hpBefore = session.getPlayer().getHp();
+        String monsterBefore = session.getMonster().getName();
+        int floorBefore = session.getFloor();
         try {
             action.run();
             drainFeed(); refreshHud();
             services.game().saveCombatPlayer(session.getPlayer());
-            if (session.isComplete()) completeEncounter(); else setActionsEnabled(true);
+
+            boolean tookDamage = session.getPlayer().getHp() < hpBefore;
+            boolean sameMonsterStillAlive = session.getMonster().getHp() > 0
+                    && session.getFloor() == floorBefore
+                    && session.getMonster().getName().equals(monsterBefore);
+            boolean shouldAnimateEnemyAttack = allowEnemyCounter && (tookDamage || (!session.isComplete() && sameMonsterStillAlive));
+
+            if (shouldAnimateEnemyAttack) {
+                javax.swing.Timer delayEnemyTurn = new javax.swing.Timer(230, ev -> {
+                    stage.setMcPose(CharacterImage.Pose.IDLE);
+                    stage.triggerMonsterAttack(
+                            () -> {
+                                if (tookDamage) {
+                                    stage.setMcPose(CharacterImage.Pose.HURT);
+                                }
+                            },
+                            () -> {
+                                afterReset.run();
+                                if (session.isComplete()) {
+                                    completeEncounter();
+                                } else {
+                                    setActionsEnabled(true);
+                                }
+                            }
+                    );
+                });
+                delayEnemyTurn.setRepeats(false);
+                delayEnemyTurn.start();
+            } else if (session.isComplete()) {
+                completeEncounter();
+            } else {
+                javax.swing.Timer resetPose = new javax.swing.Timer(280, ev -> {
+                    afterReset.run();
+                    setActionsEnabled(true);
+                });
+                resetPose.setRepeats(false);
+                resetPose.start();
+            }
         } catch (RuntimeException ex) {
             appendLine("Aksi gagal: " + ex.getMessage());
+            afterReset.run();
             if (session.isComplete()) completeEncounter(); else setActionsEnabled(true);
         }
     }
@@ -179,9 +252,7 @@ final class BattleDialog extends JDialog {
             appendLine(usable.unavailableMessage(player)); return;
         }
         AudioManager.playSfx("/audio/item.wav");
-        takeTurn(() -> {
-            String message = services.inventory().useItem(player, selected);
-        });
+        takeTurn(() -> services.inventory().useItem(player, selected), () -> stage.setMcPose(CharacterImage.Pose.IDLE), true);
     }
 
     private void confirmRetreat() {
@@ -191,24 +262,31 @@ final class BattleDialog extends JDialog {
                 "Konfirmasi", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
         if (confirm != JOptionPane.YES_OPTION) return;
         AudioManager.playSfx("/audio/retreat.wav");
-        takeTurn(session::retreat);
+        takeTurn(session::retreat, () -> stage.setMcPose(CharacterImage.Pose.IDLE), false);
     }
 
     private void completeEncounter() {
-        if (paidOut) return;
+        if (paidOut) {
+            if (lastSummary != null) {
+                showResultPopup(lastSummary);
+            }
+            return;
+        }
+        stage.setMcPose(CharacterImage.Pose.IDLE);
         try {
             ActivityResult result = services.game().finishBattle(session);
             session.markPaidOut();
             paidOut = true;
             List<String> ending = new ArrayList<>(session.getTranscript());
+            Map<String, Integer> lootCounts = new LinkedHashMap<>();
+            result.getLoot().forEach(it -> lootCounts.merge(it.getName(), 1, Integer::sum));
+
             List<String> summary = new ArrayList<>();
             if (result.getExp() > 0 || result.getGold() > 0 || !result.getLoot().isEmpty()) {
                 summary.add("+" + result.getExp() + " EXP  •  +" + result.getGold() + " gold");
                 if (result.getLoot().isEmpty()) summary.add("Loot: tidak ada");
                 else {
-                    Map<String, Integer> counts = new LinkedHashMap<>();
-                    result.getLoot().forEach(it -> counts.merge(it.getName(), 1, Integer::sum));
-                    counts.forEach((name, count) -> summary.add("Loot: " + name + (count > 1 ? " x" + count : "")));
+                    lootCounts.forEach((name, count) -> summary.add("Loot: " + name + (count > 1 ? " x" + count : "")));
                 }
                 if (result.isLeveledUp()) summary.add("LEVEL UP! Sekarang level " + session.getPlayer().getLevel() + ".");
             }
@@ -224,6 +302,26 @@ final class BattleDialog extends JDialog {
             if (!summary.isEmpty()) adventureLog.add("HASIL", summary);
             summary.forEach(this::appendLine);
             if (summary.isEmpty()) appendLine("Pertarungan selesai. Tidak ada hadiah yang dibawa pulang.");
+
+            lastSummary = new EncounterSummary(
+                    encounterTitle.getText(),
+                    session.getState(),
+                    result.getExp(),
+                    result.getGold(),
+                    result.isLeveledUp(),
+                    session.getPlayer().getLevel(),
+                    lootCounts,
+                    session.getClearedFloors(),
+                    session.getFloorCount(),
+                    session.getMode() == BattleSession.Mode.DUNGEON,
+                    session.getRoundsPlayed(),
+                    session.getDamageDealt(),
+                    session.getDamageTaken(),
+                    session.getCriticalHits(),
+                    session.getDodges(),
+                    session.getItemsUsed(),
+                    new ArrayList<>(result.getLogs())
+            );
         } catch (RuntimeException ex) {
             LOG.error("Gagal menyimpan hasil pertarungan {} untuk player {}.",
                     session.getLocationName(), session.getPlayer().getId(), ex);
@@ -235,6 +333,207 @@ final class BattleDialog extends JDialog {
         close.requestFocusInWindow();
         roundLabel.setText(stateLabel(session.getState()) + "  •  Pertarungan selesai");
         refreshHud();
+
+        if (lastSummary != null) {
+            SwingUtilities.invokeLater(() -> showResultPopup(lastSummary));
+        }
+    }
+
+    private void showResultPopup(EncounterSummary data) {
+        if (!isDisplayable()) return;
+        Color accent = switch (data.state()) {
+            case WON -> Theme.GOLD;
+            case LOST -> Theme.HP;
+            case RETREATED, FLED -> Theme.STA;
+            default -> Theme.TEXT;
+        };
+        String headline = switch (data.state()) {
+            case WON -> data.isDungeon() ? "DUNGEON DITAKLUKKAN" : "PERBURUAN BERHASIL";
+            case LOST -> "PETUALANG TUMBANG";
+            case RETREATED -> "MUNDUR DARI DUNGEON";
+            case FLED -> "KABUR DARI PERBURUAN";
+            default -> "PERTARUNGAN SELESAI";
+        };
+
+        int popW = Math.max(760, (int) Math.round(getWidth() * 0.92));
+        int popH = Math.max(520, (int) Math.round(getHeight() * 0.90));
+
+        JDialog popup = new JDialog(this, "Play W.A | " + headline, Dialog.ModalityType.APPLICATION_MODAL);
+        popup.setUndecorated(true);
+        popup.setSize(popW, popH);
+        popup.setLocationRelativeTo(this);
+
+        JPanel outer = new JPanel(new BorderLayout(0, 16));
+        outer.setBackground(new Color(0x11151E));
+        outer.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(accent, 2),
+                new EmptyBorder(24, 28, 24, 28)
+        ));
+
+        // Header banner hampir penuh
+        JPanel topBanner = new JPanel(new BorderLayout(16, 0));
+        topBanner.setOpaque(false);
+
+        JPanel titleCol = new JPanel();
+        titleCol.setOpaque(false);
+        titleCol.setLayout(new BoxLayout(titleCol, BoxLayout.Y_AXIS));
+
+        JLabel tag = Theme.label(
+                (data.isDungeon() ? "LAPORAN DUNGEON  •  " : "LAPORAN PERBURUAN  •  ") + data.encounterName().toUpperCase(Locale.ROOT),
+                Theme.sans(Font.BOLD, 12),
+                accent
+        );
+        JLabel bigTitle = Theme.label(headline, Theme.serif(Font.BOLD, 34), Theme.TEXT);
+        JLabel subTitle = Theme.label(
+                data.isDungeon()
+                        ? "Lantai ditaklukkan: " + data.clearedFloors() + " / " + data.floorCount()
+                        + "  •  Total " + data.roundsPlayed() + " ronde"
+                        : "Target diburu di " + data.encounterName() + "  •  Total " + data.roundsPlayed() + " ronde",
+                Theme.BODY,
+                Theme.MUTED
+        );
+
+        titleCol.add(tag);
+        titleCol.add(Box.createVerticalStrut(4));
+        titleCol.add(bigTitle);
+        titleCol.add(Box.createVerticalStrut(4));
+        titleCol.add(subTitle);
+
+        Theme.Pill badge = new Theme.Pill(stateLabel(data.state()), accent);
+        topBanner.add(titleCol, BorderLayout.CENTER);
+        topBanner.add(badge, BorderLayout.EAST);
+
+        // Konten utama: Kiri (Hadiah & Loot), Kanan (Statistik & Catatan)
+        JPanel middle = new JPanel(new GridLayout(1, 2, 18, 0));
+        middle.setOpaque(false);
+
+        Theme.Card rewardCard = new Theme.Card(new BorderLayout(0, 12), Theme.PANEL, 14).stripe(Theme.GOLD);
+        rewardCard.setBorder(new EmptyBorder(16, 18, 16, 18));
+        rewardCard.add(Theme.label("HADIAH & LOOT", Theme.sans(Font.BOLD, 13), Theme.GOLD), BorderLayout.NORTH);
+
+        JPanel rewardBody = new JPanel();
+        rewardBody.setOpaque(false);
+        rewardBody.setLayout(new BoxLayout(rewardBody, BoxLayout.Y_AXIS));
+
+        JPanel currencyRow = new JPanel(new GridLayout(1, 2, 12, 0));
+        currencyRow.setOpaque(false);
+        currencyRow.add(rewardStatBox("EXP DIPEROLEH", "+" + data.exp() + " EXP", Theme.EXP));
+        currencyRow.add(rewardStatBox("GOLD DIPEROLEH", "+" + data.gold() + " GOLD", Theme.GOLD));
+        currencyRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+        currencyRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 78));
+        rewardBody.add(currencyRow);
+
+        if (data.leveledUp()) {
+            rewardBody.add(Box.createVerticalStrut(10));
+            JLabel lvlUp = Theme.label("★ LEVEL UP! SEKARANG LEVEL " + data.newLevel() + " ★", Theme.BOLD, Theme.GOLD);
+            lvlUp.setAlignmentX(Component.LEFT_ALIGNMENT);
+            rewardBody.add(lvlUp);
+        }
+
+        rewardBody.add(Box.createVerticalStrut(14));
+        rewardBody.add(Theme.label("ITEM DIDAPATKAN", Theme.sans(Font.BOLD, 12), Theme.MUTED));
+        rewardBody.add(Box.createVerticalStrut(8));
+
+        JPanel lootList = new JPanel();
+        lootList.setOpaque(false);
+        lootList.setLayout(new BoxLayout(lootList, BoxLayout.Y_AXIS));
+        if (data.lootCounts().isEmpty()) {
+            lootList.add(Theme.label("Tidak ada item loot yang diperoleh.", Theme.BODY, Theme.MUTED));
+        } else {
+            for (Map.Entry<String, Integer> entry : data.lootCounts().entrySet()) {
+                JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
+                row.setOpaque(false);
+                JLabel iconLbl = new JLabel(ItemImage.icon(entry.getKey(), 36));
+                JLabel textLbl = Theme.label(
+                        entry.getKey() + (entry.getValue() > 1 ? "  x" + entry.getValue() : "  x1"),
+                        Theme.BOLD,
+                        Theme.TEXT
+                );
+                row.add(iconLbl);
+                row.add(textLbl);
+                row.setAlignmentX(Component.LEFT_ALIGNMENT);
+                lootList.add(row);
+            }
+        }
+        JScrollPane lootScroll = Theme.scroll(lootList);
+        lootScroll.setBorder(null);
+        lootScroll.setOpaque(false);
+        lootScroll.getViewport().setOpaque(false);
+        rewardBody.add(lootScroll);
+        rewardCard.add(rewardBody, BorderLayout.CENTER);
+
+        Theme.Card statsCard = new Theme.Card(new BorderLayout(0, 12), Theme.PANEL, 14).stripe(accent);
+        statsCard.setBorder(new EmptyBorder(16, 18, 16, 18));
+        statsCard.add(Theme.label("STATISTIK & CATATAN", Theme.sans(Font.BOLD, 13), accent), BorderLayout.NORTH);
+
+        JPanel statsBody = new JPanel(new BorderLayout(0, 12));
+        statsBody.setOpaque(false);
+
+        JPanel metricsGrid = new JPanel(new GridLayout(2, 2, 10, 10));
+        metricsGrid.setOpaque(false);
+        metricsGrid.add(rewardStatBox("DAMAGE DIBERIKAN", String.valueOf(data.damageDealt()), Theme.SUCCESS));
+        metricsGrid.add(rewardStatBox("DAMAGE DITERIMA", String.valueOf(data.damageTaken()), Theme.HP));
+        metricsGrid.add(rewardStatBox("CRITICAL / DODGE", data.criticalHits() + " crit / " + data.dodges() + " dodge", Theme.GOLD));
+        metricsGrid.add(rewardStatBox("ITEM DIGUNAKAN", data.itemsUsed() + " item", Theme.STA));
+        statsBody.add(metricsGrid, BorderLayout.NORTH);
+
+        JTextArea noteArea = new JTextArea();
+        noteArea.setEditable(false);
+        noteArea.setFocusable(false);
+        noteArea.setLineWrap(true);
+        noteArea.setWrapStyleWord(true);
+        noteArea.setOpaque(false);
+        noteArea.setFont(Theme.SMALL);
+        noteArea.setForeground(Theme.TEXT);
+        if (data.logs().isEmpty()) {
+            noteArea.setText("Hasil pertarungan telah dicatat ke Jurnal & Laporan.");
+        } else {
+            noteArea.setText(String.join("\n", data.logs()));
+        }
+        JScrollPane noteScroll = Theme.scroll(noteArea);
+        noteScroll.setBorder(null);
+        noteScroll.setOpaque(false);
+        noteScroll.getViewport().setOpaque(false);
+        statsBody.add(noteScroll, BorderLayout.CENTER);
+
+        statsCard.add(statsBody, BorderLayout.CENTER);
+
+        middle.add(rewardCard);
+        middle.add(statsCard);
+
+        // Tombol bawah
+        JPanel bottomBar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
+        bottomBar.setOpaque(false);
+
+        Theme.Btn viewArenaBtn = new Theme.Btn("Lihat Arena", Theme.PANEL2);
+        viewArenaBtn.setPreferredSize(new Dimension(150, 44));
+        viewArenaBtn.addActionListener(e -> popup.dispose());
+
+        Theme.Btn backHavenBtn = new Theme.Btn("Kembali ke Haven", Theme.GOLD_DARK);
+        backHavenBtn.setForeground(Theme.GOLD);
+        backHavenBtn.setPreferredSize(new Dimension(210, 44));
+        backHavenBtn.addActionListener(e -> {
+            popup.dispose();
+            leave();
+        });
+
+        bottomBar.add(viewArenaBtn);
+        bottomBar.add(backHavenBtn);
+
+        outer.add(topBanner, BorderLayout.NORTH);
+        outer.add(middle, BorderLayout.CENTER);
+        outer.add(bottomBar, BorderLayout.SOUTH);
+
+        popup.setContentPane(outer);
+        popup.setVisible(true);
+    }
+
+    private JPanel rewardStatBox(String label, String value, Color color) {
+        Theme.Card box = new Theme.Card(new BorderLayout(0, 4), Theme.PANEL2, 10);
+        box.setBorder(new EmptyBorder(10, 12, 10, 12));
+        box.add(Theme.label(label, Theme.sans(Font.BOLD, 11), Theme.MUTED), BorderLayout.NORTH);
+        box.add(Theme.label(value, Theme.BOLD, color), BorderLayout.CENTER);
+        return box;
     }
 
     private String stateLabel(BattleSession.State state) {
@@ -288,10 +587,82 @@ final class BattleDialog extends JDialog {
 
     private static final class BattleStage extends JPanel {
         private BattleSession session;
+        private CharacterImage.Pose mcPose = CharacterImage.Pose.IDLE;
+        private Timer monsterAttackTimer;
+        private int enemyOffsetX;
+        private int enemyOffsetY;
+        private float slashAlpha;
+
         BattleStage() { setOpaque(false); }
+
         void setEncounter(BattleSession session) {
             this.session = session;
             repaint();
+        }
+
+        void setMcPose(CharacterImage.Pose pose) {
+            this.mcPose = pose;
+            repaint();
+        }
+
+        /** Menjalankan animasi serangan untuk semua monster & boss di semua dungeon. */
+        void triggerMonsterAttack(Runnable onImpact, Runnable onFinish) {
+            if (monsterAttackTimer != null && monsterAttackTimer.isRunning()) {
+                monsterAttackTimer.stop();
+            }
+            enemyOffsetX = 0;
+            enemyOffsetY = 0;
+            slashAlpha = 0f;
+
+            final int[] frame = {0};
+            final boolean[] impacted = {false};
+
+            monsterAttackTimer = new Timer(20, e -> {
+                frame[0]++;
+                int f = frame[0];
+
+                if (f <= 4) {
+                    // Fase 1: Ancang-ancang mundur sedikit
+                    double t = f / 4.0;
+                    enemyOffsetX = (int) Math.round(14 * t);
+                    enemyOffsetY = (int) Math.round(-3 * t);
+                    slashAlpha = 0f;
+                } else if (f <= 9) {
+                    // Fase 2: Menerjang cepat ke kiri (ke arah MC)
+                    double t = (f - 4) / 5.0;
+                    double eased = 1.0 - Math.pow(1.0 - t, 2.0);
+                    enemyOffsetX = (int) Math.round(14 - 86 * eased);
+                    enemyOffsetY = (int) Math.round(-12 * Math.sin(t * Math.PI));
+                    slashAlpha = f >= 7 ? 1.0f : 0f;
+                } else if (f <= 16) {
+                    // Fase 3: Kembali mulus ke posisi semula & efek tebasan memudar
+                    double t = (f - 9) / 7.0;
+                    double eased = t * t * (3.0 - 2.0 * t);
+                    enemyOffsetX = (int) Math.round(-72 * (1.0 - eased));
+                    enemyOffsetY = (int) Math.round(-4 * Math.sin((1.0 - t) * Math.PI));
+                    slashAlpha = Math.max(0f, 1.0f - (float) t * 1.4f);
+                } else {
+                    enemyOffsetX = 0;
+                    enemyOffsetY = 0;
+                    slashAlpha = 0f;
+                    repaint();
+                    monsterAttackTimer.stop();
+                    if (onFinish != null) {
+                        onFinish.run();
+                    }
+                    return;
+                }
+
+                repaint();
+
+                if (f == 8 && !impacted[0]) {
+                    impacted[0] = true;
+                    if (onImpact != null) {
+                        onImpact.run();
+                    }
+                }
+            });
+            monsterAttackTimer.start();
         }
 
         @Override protected void paintComponent(Graphics graphics) {
@@ -305,6 +676,10 @@ final class BattleDialog extends JDialog {
             g.fillRect(0, 0, width, height);
 
             int centerX = width / 2;
+            int mcX = width * 28 / 100;
+            int enemyBaseX = width * 72 / 100;
+            int enemyX = enemyBaseX + enemyOffsetX;
+
             g.setColor(new Color(229, 185, 87, 24));
             g.fillOval(centerX - width / 6, -height / 2, width / 3, height * 7 / 5);
             for (int i = 0; i < 18; i++) {
@@ -335,6 +710,19 @@ final class BattleDialog extends JDialog {
             g.setColor(new Color(229, 185, 87, 75));
             g.drawLine(0, horizon, width, horizon);
 
+            int groundY = horizon + 2;
+
+            // MC di sisi kiri arena
+            int mcH = Math.max(115, Math.min(165, height * 66 / 100));
+            int mcW = mcH * 220 / 280;
+            Icon mcIcon = CharacterImage.sprite(mcPose, mcW, mcH);
+            int mcDrawX = mcX - mcIcon.getIconWidth() / 2;
+            int mcDrawY = Math.max(24, groundY - mcIcon.getIconHeight() + 4);
+            g.setColor(new Color(7, 9, 13, 145));
+            g.fillOval(mcX - mcW / 3, groundY - 7, mcW * 2 / 3, 14);
+            mcIcon.paintIcon(this, g, mcDrawX, mcDrawY);
+
+            // Monster di sisi kanan arena (bergerak dinamis saat menyerang)
             String enemy = session.getMonster().getName();
             boolean isBoss = session.getMode() == BattleSession.Mode.DUNGEON
                     && session.getFloor() == session.getFloorCount();
@@ -342,21 +730,38 @@ final class BattleDialog extends JDialog {
             Icon monsterIcon = MonsterImage.icon(enemy, targetSize);
             int iconW = monsterIcon.getIconWidth();
             int iconH = monsterIcon.getIconHeight();
-            int iconX = centerX - iconW / 2;
-            int groundY = horizon + 2;
-            int iconY = Math.max(30, groundY - iconH + 4);
+            int iconX = enemyX - iconW / 2;
+            int iconY = Math.max(30, groundY - iconH + 4) + enemyOffsetY;
 
             int shadowW = Math.max(54, iconW * 78 / 100);
             int shadowH = 14;
             g.setColor(new Color(7, 9, 13, 145));
-            g.fillOval(centerX - shadowW / 2, groundY - shadowH / 2, shadowW, shadowH);
+            g.fillOval(enemyX - shadowW / 2, groundY - shadowH / 2, shadowW, shadowH);
 
             int auraW = iconW + 18;
             int auraH = iconH + 12;
             g.setColor(isBoss ? new Color(229, 185, 87, 42) : new Color(229, 185, 87, 22));
-            g.fillOval(centerX - auraW / 2, iconY + (iconH - auraH) / 2, auraW, auraH);
+            g.fillOval(enemyX - auraW / 2, iconY + (iconH - auraH) / 2, auraW, auraH);
 
             monsterIcon.paintIcon(this, g, iconX, iconY);
+
+            // Efek tebasan / cakaran serangan monster di dekat MC
+            if (slashAlpha > 0f) {
+                int alphaMain = Math.min(255, Math.round(230 * slashAlpha));
+                int alphaGlow = Math.min(255, Math.round(130 * slashAlpha));
+                int hitX = mcX + mcW / 4;
+                int hitY = groundY - mcH / 2;
+
+                g.setStroke(new BasicStroke(6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g.setColor(new Color(231, 90, 72, alphaGlow));
+                g.drawLine(hitX + 26, hitY - 28, hitX - 24, hitY + 24);
+                g.drawLine(hitX + 36, hitY - 10, hitX - 14, hitY + 36);
+
+                g.setStroke(new BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g.setColor(new Color(255, 226, 160, alphaMain));
+                g.drawLine(hitX + 26, hitY - 28, hitX - 24, hitY + 24);
+                g.drawLine(hitX + 36, hitY - 10, hitX - 14, hitY + 36);
+            }
 
             String location = session.getLocationName().toUpperCase(Locale.ROOT);
             g.setFont(Theme.sans(Font.BOLD, 12));
@@ -368,11 +773,16 @@ final class BattleDialog extends JDialog {
             g.setColor(Theme.MUTED);
             g.drawString(progress, width - g.getFontMetrics().stringWidth(progress) - 22, 24);
 
+            g.setFont(Theme.serif(Font.BOLD, 18));
+            g.setColor(Theme.TEXT);
+            String mcLabel = session.getPlayer().getName();
+            g.drawString(mcLabel, mcX - g.getFontMetrics().stringWidth(mcLabel) / 2, height - 18);
+
             String label = isBoss ? "BOSS • " + enemy : enemy;
-            g.setFont(Theme.serif(Font.BOLD, 22));
+            g.setFont(Theme.serif(Font.BOLD, 20));
             g.setColor(isBoss ? Theme.GOLD : Theme.TEXT);
             FontMetrics enemyMetrics = g.getFontMetrics();
-            g.drawString(label, centerX - enemyMetrics.stringWidth(label) / 2, height - 20);
+            g.drawString(label, enemyBaseX - enemyMetrics.stringWidth(label) / 2, height - 18);
             g.dispose();
         }
     }

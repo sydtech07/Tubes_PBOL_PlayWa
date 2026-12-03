@@ -14,6 +14,8 @@ class HomePage extends JPanel implements Page {
 
     private final MainFrame m;
     private final Theme.Log log;
+    private final JLabel avatar = new JLabel();
+    private final JLabel mcCompanion = new JLabel();
     private final JLabel name = Theme.label("", Theme.serif(Font.BOLD, 30), Theme.TEXT);
     private final JLabel attack = stat(), defense = stat(), level = stat(), gold = stat();
     private final JLabel expText = Theme.label("", Theme.SMALL, Theme.MUTED);
@@ -22,20 +24,27 @@ class HomePage extends JPanel implements Page {
     private final JPanel loadout = new JPanel(new GridLayout(2, 2, 12, 12));
     private final Theme.Btn restBtn;
 
+    private boolean restingActive;
+    private Timer wakeTimer;
+
     HomePage(MainFrame m, Theme.Log log) {
         super(new BorderLayout(18, 0));
-        this.m = m; this.log = log; setOpaque(false);
-        restBtn = action("Rest", REST_DESC, Theme.BLUE, e -> m.rest(log));
+        this.m = m;
+        this.log = log;
+        setOpaque(false);
+        restBtn = action("Rest", REST_DESC, Theme.BLUE, e -> {
+            m.rest(log);
+            triggerRestSnore();
+        });
 
         JPanel left = new JPanel(new BorderLayout(0, 16)); left.setOpaque(false);
         left.add(overview(), BorderLayout.NORTH); left.add(equipment(), BorderLayout.CENTER);
 
-        JPanel right = new JPanel(new BorderLayout(0, 16)); right.setOpaque(false);
-        right.setPreferredSize(new Dimension(410, 0));
-        right.add(actions(), BorderLayout.NORTH); right.add(log, BorderLayout.CENTER);
+        JPanel right = new JPanel(new BorderLayout(0, 14)); right.setOpaque(false);
+        right.setPreferredSize(new Dimension(430, 0));
+        right.add(actions(), BorderLayout.NORTH);
+        right.add(logWithMc(), BorderLayout.CENTER);
 
-        // Kolom kiri dapat digulir pada layar pendek. Ini mencegah kartu perlengkapan
-        // dipaksa menjadi terlalu pendek hingga ikon dan nama slot terpotong.
         JScrollPane leftScroll = Theme.scroll(left);
         leftScroll.setBorder(null);
         leftScroll.setOpaque(false);
@@ -46,13 +55,34 @@ class HomePage extends JPanel implements Page {
         add(leftScroll, BorderLayout.CENTER); add(right, BorderLayout.EAST);
     }
 
+    private void triggerRestSnore() {
+        restingActive = true;
+        CharacterImage.attachAnimated(mcCompanion, CharacterImage.Pose.REST, 106, 144);
+        CharacterImage.setAnimatedPose(mcCompanion, CharacterImage.Pose.REST);
+
+        if (wakeTimer != null && wakeTimer.isRunning()) {
+            wakeTimer.stop();
+        }
+        wakeTimer = new Timer(4500, ev -> {
+            restingActive = false;
+            CharacterImage.setAnimatedPose(mcCompanion, CharacterImage.Pose.IDLE);
+            ((Timer) ev.getSource()).stop();
+        });
+        wakeTimer.setRepeats(false);
+        wakeTimer.start();
+    }
+
     private static JLabel stat() { return Theme.label(" ", Theme.BIG, Theme.TEXT); }
 
-    // ---- ringkasan karakter ----
     private JPanel overview() {
         Theme.Card card = new Theme.Card(new BorderLayout(0, 18), Theme.PANEL, 20);
         JPanel head = new JPanel(); head.setOpaque(false); head.setLayout(new BoxLayout(head, BoxLayout.Y_AXIS));
         JPanel identity = new JPanel(new BorderLayout(12, 0)); identity.setOpaque(false);
+
+        avatar.setIcon(CharacterImage.avatar(64));
+        avatar.setPreferredSize(new Dimension(64, 64));
+        identity.add(avatar, BorderLayout.WEST);
+
         JPanel titles = new JPanel(); titles.setOpaque(false); titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
         titles.add(Theme.label("PETUALANG TERPILIH", Theme.sans(Font.BOLD, 12), Theme.GOLD));
         titles.add(Box.createVerticalStrut(3)); titles.add(name);
@@ -85,7 +115,6 @@ class HomePage extends JPanel implements Page {
         return c;
     }
 
-    // ---- equipment ----
     private JPanel equipment() {
         Theme.Card card = new Theme.Card(new BorderLayout(0, 14), Theme.PANEL, 18);
         JPanel head = new JPanel(new BorderLayout()); head.setOpaque(false);
@@ -156,21 +185,56 @@ class HomePage extends JPanel implements Page {
         return c;
     }
 
-    // ---- aksi cepat ----
     private JPanel actions() {
         Theme.Card card = new Theme.Card(new BorderLayout(0, 10), Theme.PANEL, 14);
-        // Sisakan area yang cukup untuk Catatan Petualangan di bawah panel aksi.
-        card.setPreferredSize(new Dimension(410, 325));
+        card.setPreferredSize(new Dimension(430, 315));
         JPanel heading = new JPanel(); heading.setOpaque(false); heading.setLayout(new BoxLayout(heading, BoxLayout.Y_AXIS));
         heading.add(Theme.label("PAPAN PETUALANGAN", Theme.H2, Theme.TEXT));
         heading.add(Box.createVerticalStrut(3));
         heading.add(Theme.label("Pilih langkah berikutnya.", Theme.SMALL, Theme.MUTED));
         JPanel list = new JPanel(new GridLayout(3, 1, 0, 9)); list.setOpaque(false);
-        list.add(action("Jelajah", "Cari material dan kejutan di alam liar", Theme.GREEN, e -> m.run(new Adventure(), log)));
-        list.add(action("Berburu", "Hadapi monster untuk EXP dan loot", Theme.RED, e -> m.startHunt(log)));
+        list.add(action("Jelajah", "Cari material dan kejutan di alam liar", Theme.GREEN, e -> {
+            restingActive = false;
+            CharacterImage.attachAnimated(mcCompanion, CharacterImage.Pose.WALK, 106, 144);
+            CharacterImage.setAnimatedPose(mcCompanion, CharacterImage.Pose.WALK);
+            m.run(new Adventure(), log);
+            Timer walkDone = new Timer(2500, ev -> {
+                CharacterImage.setAnimatedPose(mcCompanion, CharacterImage.Pose.IDLE);
+                ((Timer) ev.getSource()).stop();
+            });
+            walkDone.setRepeats(false);
+            walkDone.start();
+        }));
+        list.add(action("Berburu", "Hadapi monster untuk EXP dan loot", Theme.RED, e -> {
+            restingActive = false;
+            m.startHunt(log);
+        }));
         list.add(restBtn);
         card.add(heading, BorderLayout.NORTH); card.add(list, BorderLayout.CENTER);
         return card;
+    }
+
+    private JPanel logWithMc() {
+        JPanel box = new JPanel(new BorderLayout(10, 0));
+        box.setOpaque(false);
+
+        Theme.Card mcCard = new Theme.Card(new BorderLayout(0, 4), Theme.PANEL2, 14).stripe(Theme.GOLD);
+        mcCard.setPreferredSize(new Dimension(132, 0));
+        JLabel cap = Theme.label("MC", Theme.sans(Font.BOLD, 11), Theme.GOLD);
+        cap.setHorizontalAlignment(SwingConstants.CENTER);
+        CharacterImage.attachAnimated(
+                mcCompanion,
+                restingActive ? CharacterImage.Pose.REST : CharacterImage.Pose.IDLE,
+                106,
+                144
+        );
+        mcCompanion.setHorizontalAlignment(SwingConstants.CENTER);
+        mcCard.add(cap, BorderLayout.NORTH);
+        mcCard.add(mcCompanion, BorderLayout.CENTER);
+
+        box.add(mcCard, BorderLayout.WEST);
+        box.add(log, BorderLayout.CENTER);
+        return box;
     }
 
     private static String html(String title, String desc) {
@@ -192,13 +256,24 @@ class HomePage extends JPanel implements Page {
         return b;
     }
 
-    /** Dipanggil MainFrame: tombol Rest berubah jadi "Berhenti" selama istirahat berlangsung. */
     void setResting(boolean on, String info) {
+        restingActive = on;
         restBtn.setText(on ? html("Berhenti", info) : html("Rest", REST_DESC));
+        CharacterImage.setAnimatedPose(
+                mcCompanion,
+                on ? CharacterImage.Pose.REST : CharacterImage.Pose.IDLE
+        );
     }
 
     @Override public void refresh() {
         Player p = m.player();
+        avatar.setIcon(CharacterImage.avatar(64));
+        CharacterImage.attachAnimated(
+                mcCompanion,
+                restingActive ? CharacterImage.Pose.REST : CharacterImage.Pose.IDLE,
+                106,
+                144
+        );
         name.setText(p.getName()); attack.setText("" + p.getTotalAttack()); defense.setText("" + p.getTotalDefense());
         level.setText("" + p.getLevel()); gold.setText("" + p.getGold());
         expText.setText(p.getExp() + " / " + p.expToNextLevel()); exp.set(p.getExp(), p.expToNextLevel());
