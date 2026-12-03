@@ -51,6 +51,7 @@ final class BattleDialog extends JDialog {
         super(owner, "Play W.A | Pertarungan", Dialog.ModalityType.APPLICATION_MODAL);
         this.session = session; this.services = services; this.adventureLog = adventureLog; this.onClose = onClose;
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
+        AudioManager.playLoop("/audio/battle.wav");
         setMinimumSize(new Dimension(820, 590));
         setSize(940, 670);
         setLocationRelativeTo(owner);
@@ -61,8 +62,8 @@ final class BattleDialog extends JDialog {
         guard.setIconTextGap(8);
         item.setIconTextGap(8);
         setContentPane(buildContent());
-        attack.addActionListener(e -> takeTurn(session::attack));
-        guard.addActionListener(e -> takeTurn(session::defend));
+        attack.addActionListener(e -> { AudioManager.playSfx("/audio/attack.wav"); takeTurn(session::attack); });
+        guard.addActionListener(e -> { AudioManager.playSfx("/audio/guard.wav"); takeTurn(session::defend); });
         item.addActionListener(e -> chooseItem());
         retreat.addActionListener(e -> confirmRetreat());
         close.addActionListener(e -> {
@@ -174,9 +175,9 @@ final class BattleDialog extends JDialog {
         if (selected instanceof Usable usable && !usable.canUse(player)) {
             appendLine(usable.unavailableMessage(player)); return;
         }
+        AudioManager.playSfx("/audio/item.wav");
         takeTurn(() -> {
             String message = services.inventory().useItem(player, selected);
-            session.useItem(message);
         });
     }
 
@@ -186,6 +187,7 @@ final class BattleDialog extends JDialog {
                 "Yakin ingin " + action + "? Status dan stamina saat ini tetap tersimpan.",
                 "Konfirmasi", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
         if (confirm != JOptionPane.YES_OPTION) return;
+        AudioManager.playSfx("/audio/retreat.wav");
         takeTurn(session::retreat);
     }
 
@@ -279,7 +281,7 @@ final class BattleDialog extends JDialog {
         attack.setEnabled(enabled); guard.setEnabled(enabled); item.setEnabled(enabled); retreat.setEnabled(enabled);
     }
 
-    private void leave() { onClose.run(); dispose(); }
+    private void leave() { AudioManager.playLoop("/audio/lobby.wav"); onClose.run(); dispose(); }
 
     private static final class BattleStage extends JPanel {
         private BattleSession session;

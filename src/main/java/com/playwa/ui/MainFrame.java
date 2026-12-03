@@ -62,6 +62,7 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         addPage("Jurnal", Theme.label("Jurnal Petualang", Theme.TITLE, Theme.TEXT), new JournalPage(this::player, s.game()));
         addPage("Akun", Theme.label("Pengaturan Akun", Theme.TITLE, Theme.TEXT), new AccountPage(this));
         reload(); show("Home");
+        AudioManager.playLoop("/audio/lobby.wav");
     }
 
     /** Kembali ke layar login (dipakai Logout dan setelah akun dihapus). */
