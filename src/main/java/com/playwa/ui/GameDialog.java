@@ -1,3 +1,4 @@
+
 package com.playwa.ui;
 
 import javax.swing.*;
@@ -32,11 +33,29 @@ final class GameDialog extends JDialog {
         root.setBackground(Theme.BG);
         root.setBorder(new EmptyBorder(16, 18, 16, 18));
 
-        Theme.Card card = new Theme.Card(new BorderLayout(0, 14), Theme.PANEL2, 16).stripe(accent);
+        Theme.Card card = new Theme.Card(
+                new BorderLayout(0, 14),
+                Theme.PANEL2,
+                16
+        ).stripe(accent);
 
         JPanel header = new JPanel(new BorderLayout(0, 8));
         header.setOpaque(false);
-        JLabel heading = Theme.label(title.toUpperCase(), Theme.sans(Font.BOLD, 12), accent);
+
+        String normalizedTitle = title == null ? "" : title.toLowerCase();
+
+        boolean importantDialog =
+                normalizedTitle.contains("keluar dari permainan")
+                        || normalizedTitle.contains("ganti nama")
+                        || normalizedTitle.contains("reset akun")
+                        || normalizedTitle.contains("hapus akun");
+
+        JLabel heading = Theme.label(
+                title.toUpperCase(),
+                Theme.sans(Font.BOLD, importantDialog ? 18 : 14),
+                importantDialog ? Theme.GOLD : accent
+        );
+
         header.add(heading, BorderLayout.NORTH);
         header.add(new Theme.Divider(), BorderLayout.SOUTH);
 
@@ -59,6 +78,7 @@ final class GameDialog extends JDialog {
             confirmed = true;
             dispose();
         });
+
         actions.add(okBtn);
         getRootPane().setDefaultButton(okBtn);
 
@@ -84,8 +104,15 @@ final class GameDialog extends JDialog {
         setLocationRelativeTo(owner);
     }
 
-    static boolean confirm(Window owner, String title, String message, String confirmLabel, Color accent) {
+    static boolean confirm(
+            Window owner,
+            String title,
+            String message,
+            String confirmLabel,
+            Color accent
+    ) {
         JTextArea text = createWrappedText(message, Theme.TEXT);
+
         GameDialog dialog = new GameDialog(
                 owner,
                 title,
@@ -98,19 +125,39 @@ final class GameDialog extends JDialog {
                 510,
                 275
         );
+
         dialog.setVisible(true);
         return dialog.confirmed;
     }
 
-    static String promptText(Window owner, String title, String labelText, String initialValue, String confirmLabel) {
+    static String promptText(
+            Window owner,
+            String title,
+            String labelText,
+            String initialValue,
+            String confirmLabel
+    ) {
         JPanel panel = new JPanel(new BorderLayout(0, 10));
         panel.setOpaque(false);
 
         JLabel label = Theme.label(labelText, Theme.BODY, Theme.MUTED);
 
-        JTextField input = new JTextField(initialValue == null ? "" : initialValue);
+        JTextField input = new JTextField(
+                initialValue == null ? "" : initialValue
+        );
+
         Theme.style(input);
-        input.setPreferredSize(new Dimension(420, 42));
+        input.setFont(Theme.sans(Font.PLAIN, 18));
+        input.setForeground(Theme.TEXT);
+        input.setCaretColor(Theme.GOLD);
+        input.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(Theme.GOLD_DARK, 1),
+                        new EmptyBorder(8, 12, 8, 12)
+                )
+        );
+        input.setPreferredSize(new Dimension(490, 52));
+        input.setMinimumSize(new Dimension(490, 52));
 
         panel.add(label, BorderLayout.NORTH);
         panel.add(input, BorderLayout.CENTER);
@@ -124,9 +171,10 @@ final class GameDialog extends JDialog {
                 Theme.GOLD_DARK,
                 "Batal",
                 true,
-                510,
-                270
+                580,
+                285
         );
+
         dialog.addWindowListener(new WindowAdapter() {
             @Override
             public void windowOpened(WindowEvent e) {
@@ -134,11 +182,18 @@ final class GameDialog extends JDialog {
                 input.selectAll();
             }
         });
+
         dialog.setVisible(true);
         return dialog.confirmed ? input.getText().trim() : null;
     }
 
-    static String promptPassword(Window owner, String title, String warning, String confirmLabel, Color accent) {
+    static String promptPassword(
+            Window owner,
+            String title,
+            String warning,
+            String confirmLabel,
+            Color accent
+    ) {
         JPanel panel = new JPanel(new BorderLayout(0, 12));
         panel.setOpaque(false);
 
@@ -146,7 +201,14 @@ final class GameDialog extends JDialog {
 
         JPanel inputGroup = new JPanel(new BorderLayout(0, 6));
         inputGroup.setOpaque(false);
-        inputGroup.add(Theme.label("Masukkan password untuk konfirmasi:", Theme.SMALL, Theme.MUTED), BorderLayout.NORTH);
+        inputGroup.add(
+                Theme.label(
+                        "Masukkan password untuk konfirmasi:",
+                        Theme.SMALL,
+                        Theme.MUTED
+                ),
+                BorderLayout.NORTH
+        );
 
         JPasswordField pf = new JPasswordField();
         Theme.style(pf);
@@ -168,37 +230,61 @@ final class GameDialog extends JDialog {
                 530,
                 355
         );
+
         dialog.addWindowListener(new WindowAdapter() {
             @Override
             public void windowOpened(WindowEvent e) {
                 pf.requestFocusInWindow();
             }
         });
+
         dialog.setVisible(true);
         return dialog.confirmed ? new String(pf.getPassword()) : null;
     }
 
     /** Input jumlah tanpa batas maksimum (dipakai untuk Beli di pasar). */
-    static Integer promptQuantity(Window owner, String title, String labelText) {
+    static Integer promptQuantity(
+            Window owner,
+            String title,
+            String labelText
+    ) {
         return promptQuantityInternal(owner, title, labelText, null);
     }
 
     /** Input jumlah dengan batas maksimum (dipakai untuk Jual item yang dimiliki). */
-    static Integer promptQuantity(Window owner, String title, String labelText, int max) {
+    static Integer promptQuantity(
+            Window owner,
+            String title,
+            String labelText,
+            int max
+    ) {
         if (max < 1) {
             return null;
         }
-        return promptQuantityInternal(owner, title, labelText + " (maks. " + max + ")", max);
+
+        return promptQuantityInternal(
+                owner,
+                title,
+                labelText + " (maks. " + max + ")",
+                max
+        );
     }
 
-    private static Integer promptQuantityInternal(Window owner, String title, String labelText, Integer max) {
+    private static Integer promptQuantityInternal(
+            Window owner,
+            String title,
+            String labelText,
+            Integer max
+    ) {
         JPanel panel = new JPanel(new BorderLayout(16, 8));
         panel.setOpaque(false);
         panel.setBorder(new EmptyBorder(8, 4, 8, 4));
 
         JLabel lbl = Theme.label(labelText, Theme.BODY, Theme.TEXT);
 
-        JSpinner spinner = new JSpinner(new SpinnerNumberModel(1, 1, Integer.MAX_VALUE, 1));
+        JSpinner spinner = new JSpinner(
+                new SpinnerNumberModel(1, 1, Integer.MAX_VALUE, 1)
+        );
         styleDarkSpinner(spinner);
 
         panel.add(lbl, BorderLayout.CENTER);
@@ -216,6 +302,7 @@ final class GameDialog extends JDialog {
                 510,
                 250
         );
+
         dialog.setVisible(true);
 
         if (!dialog.confirmed) {
@@ -223,25 +310,47 @@ final class GameDialog extends JDialog {
         }
 
         int chosen;
+
         try {
             spinner.commitEdit();
             chosen = ((Number) spinner.getValue()).intValue();
         } catch (java.text.ParseException ex) {
-            String raw = ((JSpinner.DefaultEditor) spinner.getEditor()).getTextField().getText().trim();
+            String raw = (
+                    (JSpinner.DefaultEditor) spinner.getEditor()
+            ).getTextField().getText().trim();
+
             if (raw.isEmpty()) {
-                alert(owner, "Jumlah Tidak Valid", "Masukkan jumlah angka terlebih dahulu.", Theme.HP);
+                alert(
+                        owner,
+                        "Jumlah Tidak Valid",
+                        "Masukkan jumlah angka terlebih dahulu.",
+                        Theme.HP
+                );
                 return null;
             }
+
             try {
-                chosen = Integer.parseInt(raw.replaceAll("[^0-9-]", ""));
+                chosen = Integer.parseInt(
+                        raw.replaceAll("[^0-9-]", "")
+                );
             } catch (NumberFormatException nfe) {
-                alert(owner, "Jumlah Tidak Valid", "Format jumlah harus berupa angka bulat.", Theme.HP);
+                alert(
+                        owner,
+                        "Jumlah Tidak Valid",
+                        "Format jumlah harus berupa angka bulat.",
+                        Theme.HP
+                );
                 return null;
             }
         }
 
         if (chosen < 1) {
-            alert(owner, "Jumlah Tidak Valid", "Jumlah minimal adalah 1.", Theme.HP);
+            alert(
+                    owner,
+                    "Jumlah Tidak Valid",
+                    "Jumlah minimal adalah 1.",
+                    Theme.HP
+            );
             return null;
         }
 
@@ -249,7 +358,8 @@ final class GameDialog extends JDialog {
             alert(
                     owner,
                     "Jumlah Melebihi Batas",
-                    "Jumlah yang dimasukkan (" + chosen + ") melebihi batas maksimum (" + max + ").",
+                    "Jumlah yang dimasukkan (" + chosen
+                            + ") melebihi batas maksimum (" + max + ").",
                     Theme.HP
             );
             return null;
@@ -262,7 +372,9 @@ final class GameDialog extends JDialog {
         spinner.setFont(Theme.BOLD);
         spinner.setBackground(Theme.PANEL);
         spinner.setForeground(Theme.TEXT);
-        spinner.setBorder(BorderFactory.createLineBorder(Theme.GOLD_DARK));
+        spinner.setBorder(
+                BorderFactory.createLineBorder(Theme.GOLD_DARK)
+        );
         spinner.setPreferredSize(new Dimension(130, 42));
 
         JComponent editor = spinner.getEditor();
@@ -283,14 +395,22 @@ final class GameDialog extends JDialog {
             if (c instanceof JButton btn) {
                 btn.setBackground(Theme.PANEL2);
                 btn.setForeground(Theme.GOLD);
-                btn.setBorder(BorderFactory.createLineBorder(Theme.LINE));
+                btn.setBorder(
+                        BorderFactory.createLineBorder(Theme.LINE)
+                );
                 btn.setFocusPainted(false);
             }
         }
     }
 
-    static void alert(Window owner, String title, String message, Color accent) {
+    static void alert(
+            Window owner,
+            String title,
+            String message,
+            Color accent
+    ) {
         JTextArea text = createWrappedText(message, Theme.TEXT);
+
         GameDialog dialog = new GameDialog(
                 owner,
                 title,
@@ -303,6 +423,7 @@ final class GameDialog extends JDialog {
                 500,
                 265
         );
+
         dialog.setVisible(true);
     }
 
@@ -322,17 +443,34 @@ final class GameDialog extends JDialog {
 
         JPanel titleBox = new JPanel();
         titleBox.setOpaque(false);
-        titleBox.setLayout(new BoxLayout(titleBox, BoxLayout.Y_AXIS));
-        titleBox.add(Theme.label(location, Theme.serif(Font.BOLD, 20), Theme.TEXT));
+        titleBox.setLayout(
+                new BoxLayout(titleBox, BoxLayout.Y_AXIS)
+        );
+
+        titleBox.add(
+                Theme.label(
+                        location,
+                        Theme.serif(Font.BOLD, 20),
+                        Theme.TEXT
+                )
+        );
         titleBox.add(Box.createVerticalStrut(4));
-        titleBox.add(Theme.label(metaLine, Theme.SMALL, Theme.MUTED));
+        titleBox.add(
+                Theme.label(metaLine, Theme.SMALL, Theme.MUTED)
+        );
 
         header.add(titleBox, BorderLayout.CENTER);
-        header.add(new Theme.Pill(outcomeLabel, outcomeColor), BorderLayout.EAST);
+        header.add(
+                new Theme.Pill(outcomeLabel, outcomeColor),
+                BorderLayout.EAST
+        );
 
         JTextArea transcript = new JTextArea(
-                combatLog == null || combatLog.isBlank() ? "Belum ada rincian catatan." : combatLog
+                combatLog == null || combatLog.isBlank()
+                        ? "Belum ada rincian catatan."
+                        : combatLog
         );
+
         transcript.setEditable(false);
         transcript.setLineWrap(true);
         transcript.setWrapStyleWord(true);
@@ -343,8 +481,13 @@ final class GameDialog extends JDialog {
         transcript.setBorder(new EmptyBorder(12, 14, 12, 14));
 
         JScrollPane scroll = Theme.scroll(transcript);
-        scroll.setBorder(BorderFactory.createLineBorder(Theme.LINE));
-        SwingUtilities.invokeLater(() -> scroll.getViewport().setViewPosition(new Point(0, 0)));
+        scroll.setBorder(
+                BorderFactory.createLineBorder(Theme.LINE)
+        );
+
+        SwingUtilities.invokeLater(
+                () -> scroll.getViewport().setViewPosition(new Point(0, 0))
+        );
 
         container.add(header, BorderLayout.NORTH);
         container.add(scroll, BorderLayout.CENTER);
@@ -361,17 +504,34 @@ final class GameDialog extends JDialog {
                 700,
                 500
         );
+
         dialog.setVisible(true);
     }
 
-    static void openNote(Window owner, String noteTitle, String subtitle, List<String> lines) {
+    static void openNote(
+            Window owner,
+            String noteTitle,
+            String subtitle,
+            List<String> lines
+    ) {
         String text = (lines == null || lines.isEmpty())
                 ? "Belum ada rincian catatan."
                 : String.join("\n", lines);
-        openTranscript(owner, noteTitle, subtitle == null ? "" : subtitle, "JURNAL", Theme.GOLD, text);
+
+        openTranscript(
+                owner,
+                noteTitle,
+                subtitle == null ? "" : subtitle,
+                "JURNAL",
+                Theme.GOLD,
+                text
+        );
     }
 
-    private static JTextArea createWrappedText(String value, Color color) {
+    private static JTextArea createWrappedText(
+            String value,
+            Color color
+    ) {
         JTextArea area = new JTextArea(value);
         area.setEditable(false);
         area.setFocusable(false);

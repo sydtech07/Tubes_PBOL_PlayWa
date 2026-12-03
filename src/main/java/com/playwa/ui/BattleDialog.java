@@ -52,8 +52,8 @@ final class BattleDialog extends JDialog {
         this.session = session; this.services = services; this.adventureLog = adventureLog; this.onClose = onClose;
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         AudioManager.playLoop("/audio/battle.wav");
-        setMinimumSize(new Dimension(820, 590));
-        setSize(940, 670);
+        setMinimumSize(new Dimension(800, 550));
+        setSize(1000, 700);
         setLocationRelativeTo(owner);
         attack.setIcon(Theme.icon("sword", Theme.TEXT, 16));
         guard.setIcon(Theme.icon("shield", Theme.TEXT, 16));
@@ -119,8 +119,11 @@ final class BattleDialog extends JDialog {
         JLabel versus = Theme.label("VS", Theme.serif(Font.BOLD, 19), Theme.GOLD);
         versus.setHorizontalAlignment(SwingConstants.CENTER); fighters.add(versus);
         fighters.add(healthCard(enemyTitle, enemyHp, enemyHpText));
+
         outer.add(fighters, BorderLayout.CENTER);
+
         return outer;
+
     }
 
     private Theme.Card healthCard(JLabel title, Theme.Bar bar, JLabel value) {

@@ -127,27 +127,70 @@ public class MainFrame extends JFrame implements AccountPage.Host {
                 BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.LINE),
                 new EmptyBorder(12, 22, 12, 24)
         ));
+
         JPanel brand = new JPanel(new BorderLayout(12, 0));
         brand.setOpaque(false);
         brand.add(new BrandSigil(), BorderLayout.WEST);
-        JPanel wordmark = new JPanel(); wordmark.setOpaque(false);
+
+        JPanel wordmark = new JPanel();
+        wordmark.setOpaque(false);
         wordmark.setLayout(new BoxLayout(wordmark, BoxLayout.Y_AXIS));
-        wordmark.add(Theme.label("PLAY W.A", Theme.serif(Font.BOLD, 25), Theme.GOLD));
+        wordmark.add(Theme.label(
+                "PLAY W.A",
+                Theme.serif(Font.BOLD, 25),
+                Theme.GOLD
+        ));
         wordmark.add(Box.createVerticalStrut(2));
-        wordmark.add(Theme.label("WORLD ADVENTURE  •  HAVEN FRONTIER", Theme.sans(Font.BOLD, 12), Theme.MUTED));
+        wordmark.add(Theme.label(
+                "WORLD ADVENTURE  •  HAVEN FRONTIER",
+                Theme.sans(Font.BOLD, 12),
+                Theme.MUTED
+        ));
+
         brand.add(wordmark, BorderLayout.CENTER);
 
-        JPanel stats = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
+        JPanel stats = new JPanel(
+                new FlowLayout(FlowLayout.RIGHT, 12, 0)
+        );
         stats.setOpaque(false);
+
         stats.add(createTopStat("VITALITAS", hp, hpText, Theme.HP));
         stats.add(createTopStat("STAMINA", sta, staText, Theme.STA));
-        Theme.Card goldPanel = new Theme.Card(new FlowLayout(FlowLayout.CENTER, 9, 2), Theme.PANEL, 10);
+
+        Theme.Card goldPanel = new Theme.Card(
+                new FlowLayout(FlowLayout.CENTER, 9, 2),
+                Theme.PANEL,
+                10
+        );
+
         goldPanel.add(new CoinMark());
-        goldPanel.add(Theme.label("GOLD", Theme.sans(Font.BOLD, 12), Theme.MUTED));
+        goldPanel.add(Theme.label(
+                "GOLD",
+                Theme.sans(Font.BOLD, 12),
+                Theme.MUTED
+        ));
         goldPanel.add(goldText);
         stats.add(goldPanel);
+
+        Theme.Btn settingsButton = new Theme.Btn("", Theme.PANEL2);
+        settingsButton.setIcon(new GearIcon(Theme.GOLD, 22));
+        settingsButton.setPreferredSize(new Dimension(46, 42));
+        settingsButton.setMinimumSize(new Dimension(46, 42));
+        settingsButton.setMaximumSize(new Dimension(46, 42));
+        settingsButton.setToolTipText("Pengaturan Musik");
+        settingsButton.setCursor(
+                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+        );
+
+        settingsButton.addActionListener(e ->
+                new MusicSettingsDialog(this).setVisible(true)
+        );
+
+        stats.add(settingsButton);
+
         bar.add(brand, BorderLayout.WEST);
         bar.add(stats, BorderLayout.EAST);
+
         return bar;
     }
 
@@ -632,5 +675,76 @@ public class MainFrame extends JFrame implements AccountPage.Host {
 
         map.get(key).refresh();
     }
+    private static final class GearIcon implements Icon {
 
+        private final Color color;
+        private final int size;
+
+        GearIcon(Color color, int size) {
+            this.color = color;
+            this.size = size;
+        }
+
+        @Override
+        public int getIconWidth() {
+            return size;
+        }
+
+        @Override
+        public int getIconHeight() {
+            return size;
+        }
+
+        @Override
+        public void paintIcon(
+                Component component,
+                Graphics graphics,
+                int x,
+                int y
+        ) {
+            Graphics2D g = (Graphics2D) graphics.create();
+
+            Theme.smooth(g);
+            g.translate(x, y);
+
+            double center = size / 2.0;
+            double outer = size * 0.46;
+            double inner = size * 0.34;
+
+            java.awt.geom.Path2D gear =
+                    new java.awt.geom.Path2D.Double();
+
+            for (int i = 0; i < 32; i++) {
+                double angle = Math.PI * 2 * i / 32
+                        - Math.PI / 2;
+
+                double radius = (i % 4 == 0 || i % 4 == 1)
+                        ? outer : inner;
+
+                double px = center + Math.cos(angle) * radius;
+                double py = center + Math.sin(angle) * radius;
+
+                if (i == 0) {
+                    gear.moveTo(px, py);
+                } else {
+                    gear.lineTo(px, py);
+                }
+            }
+
+            gear.closePath();
+
+            g.setColor(color);
+            g.fill(gear);
+
+            g.setColor(Theme.SIDE);
+            g.fillOval(
+                    (int) (center - size * 0.13),
+                    (int) (center - size * 0.13),
+                    (int) (size * 0.26),
+                    (int) (size * 0.26)
+            );
+
+            g.dispose();
+        }
+    }
 }
