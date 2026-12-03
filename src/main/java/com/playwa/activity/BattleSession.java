@@ -118,14 +118,50 @@ public final class BattleSession {
         else log("Kamu memilih mundur dari dungeon dan membawa pulang hasil lantai yang sudah ditaklukkan.");
     }
 
+    private int computeEnemyDamage() {
+        double rawAttack = monster.attack();
+        int minFloorDamage = 1;
+
+        if (mode == Mode.DUNGEON) {
+            boolean isBoss = floor == dungeon.getFloors();
+            // Makin tinggi lantai, serangan monster makin meningkat signifikan
+            double floorScale = 1.0 + Math.max(0, floor - 1) * 0.22;
+            double bossScale = isBoss ? 1.50 : 1.0;
+            rawAttack = rawAttack * floorScale * bossScale;
+
+            // Defense pemain tetap berpengaruh, tapi tidak meredam habis serangan boss / lantai tinggi
+            int effectiveDefense = isBoss
+                    ? player.getTotalDefense() / 2
+                    : (player.getTotalDefense() * 2) / 3;
+
+            int baseMin = isBoss
+                    ? Math.max(12, floor * 5 + dungeon.getMinLevel())
+                    : Math.max(2, floor * 2 + (floor / 2));
+            int variance = isBoss ? RNG.nextInt(Math.max(4, floor * 2)) : RNG.nextInt(Math.max(2, floor));
+
+            int mitigated = (int) Math.round(rawAttack) - effectiveDefense + variance;
+            minFloorDamage = baseMin;
+            int finalDamage = Math.max(minFloorDamage, mitigated);
+            if (guardNext) {
+                finalDamage = Math.max(1, (finalDamage + 1) / 2);
+            }
+            return finalDamage;
+        }
+
+        int damage = Math.max(1, (int) Math.round(rawAttack) - player.getTotalDefense());
+        if (guardNext) {
+            damage = Math.max(1, (damage + 1) / 2);
+        }
+        return damage;
+    }
+
     private void enemyTurn() {
         if (!monster.isAlive()) return;
         if (RNG.nextInt(100) < 10) {
             dodges++;
             log("DODGE! Kamu menghindari serangan " + monster.getName() + ".");
         } else {
-            int damage = Math.max(1, monster.attack() - player.getTotalDefense());
-            if (guardNext) damage = Math.max(1, (damage + 1) / 2);
+            int damage = computeEnemyDamage();
             int hpBefore = player.getHp();
             player.takeDamage(damage);
             damageTaken += hpBefore - player.getHp();

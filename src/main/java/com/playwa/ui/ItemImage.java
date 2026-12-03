@@ -273,7 +273,7 @@ public final class ItemImage {
         put(map, 43, "Sutra Laba-laba");
         put(map, 44, "Tulang Kerangka");
         put(map, 51, "Permata Biru");
-        put(map, 52, "Inti Naga");
+        put(map, 46, "Inti Naga");
 
         return Map.copyOf(map);
     }
