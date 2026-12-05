@@ -2,6 +2,7 @@ package com.playwa.ui;
 
 import com.playwa.model.BattleRecord;
 import com.playwa.model.Player;
+import com.playwa.model.ProfileBorder;
 import com.playwa.service.GameService;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -57,9 +58,10 @@ final class JournalPage extends JPanel implements Page {
     }
 
     @Override public void refresh() {
-        mcAvatar.setIcon(CharacterImage.avatar(38));
+        Player p = player.get();
+        mcAvatar.setIcon(ProfileBorder.decorateAvatar(CharacterImage.avatar(38), p != null ? p.getEquippedBorder() : null, 38));
         records.removeAll();
-        List<BattleRecord> recent = game.recentBattles(player.get());
+        List<BattleRecord> recent = game.recentBattles(p);
         count.setText(recent.size() + " CATATAN TERAKHIR");
         if (recent.isEmpty()) {
             records.add(emptyState());

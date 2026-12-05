@@ -1,7 +1,7 @@
-
 package com.playwa.ui;
 
 import com.playwa.model.Player;
+import com.playwa.service.SessionManager;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -11,7 +11,7 @@ import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
- * Form masuk dan daftar, semuanya rata di tengah.
+ - Form masuk dan daftar, semuanya rata di tengah.
  */
 class AuthPanel extends JPanel {
 
@@ -197,6 +197,10 @@ class AuthPanel extends JPanel {
                 p = found.get();
             }
 
+            String activeUsername = (p.getUsername() != null && !p.getUsername().isBlank())
+                    ? p.getUsername()
+                    : username;
+            SessionManager.saveSession(activeUsername);
             onSuccess.accept(p);
 
         } catch (IllegalArgumentException ex) {
@@ -226,7 +230,7 @@ class AuthPanel extends JPanel {
     }
 
     /**
-     * Lambang perisai emas.
+     - Lambang perisai emas.
      */
     private static class Emblem extends JComponent {
 

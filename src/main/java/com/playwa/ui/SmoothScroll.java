@@ -5,18 +5,19 @@ import java.awt.*;
 import java.awt.event.MouseWheelEvent;
 import java.awt.event.MouseWheelListener;
 
-/** Utilitas smooth inertial scrolling untuk JScrollPane agar scroll tidak kaku. */
+/** Utilitas smooth inertial scrolling & penataan scrollbar seragam untuk seluruh JScrollPane. */
 public final class SmoothScroll {
 
     private SmoothScroll() {}
 
-    /** Pasang animasi smooth scroll ke satu JScrollPane tertentu. */
+    /** Pasang animasi smooth scroll dan gaya scrollbar berjarak ke satu JScrollPane tertentu. */
     public static void apply(JScrollPane scrollPane) {
         if (scrollPane == null || Boolean.TRUE.equals(scrollPane.getClientProperty("smoothScrollInstalled"))) {
             return;
         }
         scrollPane.putClientProperty("smoothScrollInstalled", Boolean.TRUE);
         scrollPane.setWheelScrollingEnabled(false);
+        Theme.applyScrollBarTheme(scrollPane, 12, 4);
 
         final double[] targetY = {-1.0};
         final double[] currentY = {-1.0};
@@ -49,7 +50,6 @@ public final class SmoothScroll {
         MouseWheelListener wheelHandler = (MouseWheelEvent e) -> {
             JScrollBar vBar = scrollPane.getVerticalScrollBar();
             if (vBar == null || !vBar.isVisible()) {
-                // Teruskan ke parent scroll pane jika scroll pane ini tidak bisa di-scroll
                 Container parent = scrollPane.getParent();
                 while (parent != null) {
                     if (parent instanceof JScrollPane parentScroll) {
@@ -81,11 +81,13 @@ public final class SmoothScroll {
         scrollPane.addMouseWheelListener(wheelHandler);
     }
 
-    /** Pasang smooth scroll secara rekursif ke semua JScrollPane di dalam container. */
+    /** Pasang smooth scroll & tema scrollbar secara rekursif ke semua JScrollPane dan JComboBox di dalam container. */
     public static void applyRecursively(Container root) {
         if (root == null) return;
         if (root instanceof JScrollPane sp) {
             apply(sp);
+        } else if (root instanceof JComboBox<?> combo) {
+            Theme.style(combo);
         }
         for (Component child : root.getComponents()) {
             if (child instanceof Container c) {

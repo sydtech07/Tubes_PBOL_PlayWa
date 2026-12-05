@@ -3,6 +3,7 @@ package com.playwa.ui;
 import com.playwa.activity.Adventure;
 import com.playwa.model.Item;
 import com.playwa.model.Player;
+import com.playwa.model.ProfileBorder;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
@@ -268,7 +269,7 @@ class HomePage extends JPanel implements Page {
 
     @Override public void refresh() {
         Player p = m.player();
-        avatar.setIcon(CharacterImage.avatar(64));
+        avatar.setIcon(ProfileBorder.decorateAvatar(CharacterImage.avatar(64), p.getEquippedBorder(), 64));
         CharacterImage.attachAnimated(
                 mcCompanion,
                 restingActive ? CharacterImage.Pose.REST : CharacterImage.Pose.IDLE,

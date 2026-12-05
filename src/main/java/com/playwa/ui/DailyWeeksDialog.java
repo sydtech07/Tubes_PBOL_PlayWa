@@ -3,6 +3,7 @@ package com.playwa.ui;
 import com.playwa.model.InventorySlot;
 import com.playwa.model.Item;
 import com.playwa.model.Player;
+import com.playwa.model.ProfileBorder;
 import com.playwa.service.DailyWeeksService;
 import com.playwa.service.DailyWeeksService.ClaimResult;
 import com.playwa.service.DailyWeeksService.DailyReward;
@@ -72,7 +73,7 @@ public class DailyWeeksDialog extends JDialog {
         titleLabel.setFont(Theme.serif(Font.BOLD, 22));
         titleLabel.setForeground(GOLD_ACCENT);
 
-        JLabel subtitleLabel = new JLabel("Hadiah kecil saat login • Direset 1x sehari (tersedia lagi keesokan harinya)");
+        JLabel subtitleLabel = new JLabel("Hadiah login harian & border profil eksklusif • Direset 1x sehari");
         subtitleLabel.setFont(Theme.SMALL);
         subtitleLabel.setForeground(TEXT_MUTED);
 
@@ -168,18 +169,25 @@ public class DailyWeeksDialog extends JDialog {
             boolean isClaimed = claimedDays.contains(day);
             boolean isClaimableToday = !isClaimed && (day == activeDay) && canClaim;
 
-            Optional<Item> catalogItem = findCatalogItem(reward.itemName());
+            ProfileBorder rewardBorder = reward.border();
+            Optional<Item> catalogItem = rewardBorder == null
+                    ? findCatalogItem(reward.itemName())
+                    : Optional.empty();
             String canonicalName = catalogItem.map(Item::getName).orElse(reward.itemName());
-            boolean ownedInInventory = canonicalName != null
-                    && ownedItemNames.contains(canonicalName.toLowerCase());
+
+            boolean alreadyOwned = rewardBorder != null
+                    ? (player != null && player.getUnlockedBorders() != null
+                    && player.getUnlockedBorders().contains(rewardBorder.getId()))
+                    : (canonicalName != null && ownedItemNames.contains(canonicalName.toLowerCase()));
 
             cardsGrid.add(createDayCard(
                     reward,
+                    rewardBorder,
                     catalogItem.orElse(null),
                     canonicalName,
                     isClaimableToday,
                     isClaimed,
-                    ownedInInventory
+                    alreadyOwned
             ));
         }
 
@@ -202,18 +210,21 @@ public class DailyWeeksDialog extends JDialog {
 
     private JPanel createDayCard(
             DailyReward reward,
+            ProfileBorder rewardBorder,
             Item catalogItem,
             String canonicalItemName,
             boolean isClaimableToday,
             boolean isClaimed,
-            boolean ownedInInventory
+            boolean alreadyOwned
     ) {
         JPanel card = new JPanel();
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
 
-        Color rarityOrStateColor = catalogItem != null
+        Color rarityOrStateColor = rewardBorder != null
+                ? GOLD_ACCENT
+                : (catalogItem != null
                 ? Theme.rarity(catalogItem.getRarity())
-                : (isClaimableToday ? GOLD_ACCENT : isClaimed ? CLAIMED_ACCENT : new Color(65, 60, 78));
+                : (isClaimableToday ? GOLD_ACCENT : isClaimed ? CLAIMED_ACCENT : new Color(65, 60, 78)));
 
         Color borderColor = isClaimableToday
                 ? GOLD_ACCENT
@@ -221,7 +232,7 @@ public class DailyWeeksDialog extends JDialog {
 
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(borderColor, isClaimableToday ? 2 : 1),
-                new EmptyBorder(10, 8, 10, 8)
+                new EmptyBorder(10, 6, 10, 6)
         ));
 
         if (isClaimableToday) {
@@ -232,47 +243,64 @@ public class DailyWeeksDialog extends JDialog {
             card.setBackground(CARD_IDLE);
         }
 
-        JLabel dayLbl = new JLabel(reward.title().toUpperCase());
+        JLabel dayLbl = new JLabel(reward.title().toUpperCase(), SwingConstants.CENTER);
         dayLbl.setAlignmentX(Component.CENTER_ALIGNMENT);
+        dayLbl.setMaximumSize(new Dimension(Integer.MAX_VALUE, 20));
         dayLbl.setFont(Theme.sans(Font.BOLD, 12));
         dayLbl.setForeground(isClaimableToday ? GOLD_ACCENT : TEXT_MAIN);
 
         JPanel iconBox = new JPanel(new BorderLayout());
         iconBox.setBackground(ICON_BOX_BG);
         iconBox.setAlignmentX(Component.CENTER_ALIGNMENT);
-        iconBox.setPreferredSize(new Dimension(52, 52));
-        iconBox.setMinimumSize(new Dimension(52, 52));
-        iconBox.setMaximumSize(new Dimension(52, 52));
+        iconBox.setPreferredSize(new Dimension(54, 54));
+        iconBox.setMinimumSize(new Dimension(54, 54));
+        iconBox.setMaximumSize(new Dimension(54, 54));
         iconBox.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(ownedInInventory ? CLAIMED_ACCENT : rarityOrStateColor.darker(), 1),
+                BorderFactory.createLineBorder(alreadyOwned ? CLAIMED_ACCENT : rarityOrStateColor.darker(), 1),
                 new EmptyBorder(4, 4, 4, 4)
         ));
 
-        JLabel iconLbl = new JLabel(buildRewardIcon(canonicalItemName, 36), SwingConstants.CENTER);
+        JLabel iconLbl = new JLabel(buildRewardIcon(rewardBorder, canonicalItemName, 40), SwingConstants.CENTER);
         iconLbl.setOpaque(false);
         iconBox.add(iconLbl, BorderLayout.CENTER);
 
-        JLabel goldLbl = new JLabel("+" + reward.goldReward() + " Gold");
+        JLabel goldLbl = new JLabel("+" + reward.goldReward() + " Gold", SwingConstants.CENTER);
         goldLbl.setAlignmentX(Component.CENTER_ALIGNMENT);
+        goldLbl.setMaximumSize(new Dimension(Integer.MAX_VALUE, 20));
         goldLbl.setFont(Theme.sans(Font.BOLD, 12));
         goldLbl.setForeground(new Color(250, 212, 115));
 
-        String displayName = (canonicalItemName != null && !canonicalItemName.isBlank())
-                ? canonicalItemName
-                : reward.itemName();
-        String itemText = (displayName != null && !displayName.isBlank() && reward.itemQuantity() > 0)
-                ? displayName + "<br/>x" + reward.itemQuantity()
-                : "-";
-        JLabel itemLbl = new JLabel("<html><center>" + itemText + "</center></html>");
+        String rewardText;
+        Color rewardTextColor;
+        if (rewardBorder != null) {
+            rewardText = "Border<br/>" + rewardBorder.getDisplayName();
+            rewardTextColor = GOLD_ACCENT;
+        } else {
+            String displayName = (canonicalItemName != null && !canonicalItemName.isBlank())
+                    ? canonicalItemName
+                    : reward.itemName();
+            rewardText = (displayName != null && !displayName.isBlank() && reward.itemQuantity() > 0)
+                    ? displayName + "<br/>x" + reward.itemQuantity()
+                    : "-";
+            rewardTextColor = catalogItem != null ? Theme.rarity(catalogItem.getRarity()) : TEXT_MUTED;
+        }
+
+        JLabel itemLbl = new JLabel(
+                "<html><div style='text-align:center; width:100%;'>" + rewardText + "</div></html>",
+                SwingConstants.CENTER
+        );
         itemLbl.setAlignmentX(Component.CENTER_ALIGNMENT);
+        itemLbl.setHorizontalAlignment(SwingConstants.CENTER);
+        itemLbl.setMaximumSize(new Dimension(Integer.MAX_VALUE, 56));
         itemLbl.setFont(Theme.SMALL);
-        itemLbl.setForeground(catalogItem != null ? Theme.rarity(catalogItem.getRarity()) : TEXT_MUTED);
+        itemLbl.setForeground(rewardTextColor);
 
         String badgeText = isClaimableToday ? "BISA DI-CLAIM" : (isClaimed ? "TERKLAIM" : "MENUNGGU");
         Color badgeColor = isClaimableToday ? GOLD_ACCENT : (isClaimed ? CLAIMED_ACCENT : TEXT_MUTED);
 
-        JLabel badgeLbl = new JLabel(badgeText);
+        JLabel badgeLbl = new JLabel(badgeText, SwingConstants.CENTER);
         badgeLbl.setAlignmentX(Component.CENTER_ALIGNMENT);
+        badgeLbl.setMaximumSize(new Dimension(Integer.MAX_VALUE, 18));
         badgeLbl.setFont(Theme.sans(Font.BOLD, 10));
         badgeLbl.setForeground(badgeColor);
 
@@ -281,7 +309,7 @@ public class DailyWeeksDialog extends JDialog {
         card.add(iconBox);
         card.add(Box.createVerticalStrut(8));
         card.add(goldLbl);
-        card.add(Box.createVerticalStrut(4));
+        card.add(Box.createVerticalStrut(6));
         card.add(itemLbl);
         card.add(Box.createVerticalGlue());
         card.add(badgeLbl);
@@ -321,7 +349,10 @@ public class DailyWeeksDialog extends JDialog {
         return Optional.empty();
     }
 
-    private Icon buildRewardIcon(String itemName, int size) {
+    private Icon buildRewardIcon(ProfileBorder rewardBorder, String itemName, int size) {
+        if (rewardBorder != null) {
+            return rewardBorder.previewIcon(size);
+        }
         if (itemName != null && !itemName.isBlank()) {
             try {
                 Icon icon = ItemImage.icon(itemName, size);

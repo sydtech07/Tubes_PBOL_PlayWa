@@ -2,6 +2,7 @@ package com.playwa.service;
 
 import com.playwa.model.Item;
 import com.playwa.model.Player;
+import com.playwa.model.ProfileBorder;
 import com.playwa.repository.ItemRepository;
 import com.playwa.repository.PlayerRepository;
 
@@ -29,14 +30,37 @@ public class DailyWeeksService {
             String title,
             int goldReward,
             String itemName,
-            int itemQuantity
+            int itemQuantity,
+            String borderId
     ) {
+        public ProfileBorder border() {
+            return ProfileBorder.fromId(borderId);
+        }
+
+        public boolean hasBorderReward() {
+            return border() != null;
+        }
+
+        public String rewardDisplayName() {
+            ProfileBorder b = border();
+            if (b != null) {
+                return "Border: " + b.getDisplayName();
+            }
+            if (itemName != null && !itemName.isBlank() && itemQuantity > 0) {
+                return itemName + " x" + itemQuantity;
+            }
+            return "Hadiah Misteri";
+        }
+
         public String summaryText() {
             List<String> parts = new ArrayList<>();
             if (goldReward > 0) {
                 parts.add("+" + goldReward + " Gold");
             }
-            if (itemName != null && !itemName.isBlank() && itemQuantity > 0) {
+            ProfileBorder b = border();
+            if (b != null) {
+                parts.add("Border " + b.getDisplayName());
+            } else if (itemName != null && !itemName.isBlank() && itemQuantity > 0) {
                 parts.add(itemName + " x" + itemQuantity);
             }
             return parts.isEmpty() ? "Hadiah Misteri" : String.join(" & ", parts);
@@ -49,19 +73,23 @@ public class DailyWeeksService {
             DailyReward claimedReward
     ) {}
 
-    private static final Path STORAGE_PATH = Paths.get("data", "daily_weeks.properties");
+    private static final Path STORAGE_PATH = Files.exists(Paths.get("playwa"))
+            ? Paths.get("playwa", "data", "daily_weeks.properties")
+            : Paths.get("data", "daily_weeks.properties");
+
     private final List<DailyReward> rewards;
     private final Properties props = new Properties();
 
     public DailyWeeksService() {
         List<DailyReward> list = new ArrayList<>();
-        list.add(new DailyReward(1, "Hari 1", 50, "Potion Kecil", 1));
-        list.add(new DailyReward(2, "Hari 2", 75, "Potion Kecil", 2));
-        list.add(new DailyReward(3, "Hari 3", 100, "Pedang Baja", 1));
-        list.add(new DailyReward(4, "Hari 4", 125, "Helm Baja", 1));
-        list.add(new DailyReward(5, "Hari 5", 160, "Potion Kecil", 3));
-        list.add(new DailyReward(6, "Hari 6", 200, "Pedang Baja", 1));
-        list.add(new DailyReward(7, "Hari 7", 300, "Helm Baja", 1));
+        // Hari 1, 3, dan 7 langsung memberikan Border eksklusif sebagai hadiah utama (menggantikan item)
+        list.add(new DailyReward(1, "Hari 1", 50, null, 0, ProfileBorder.RUSTY_OAK.getId()));
+        list.add(new DailyReward(2, "Hari 2", 75, "Potion Kecil", 2, null));
+        list.add(new DailyReward(3, "Hari 3", 100, null, 0, ProfileBorder.COPPER_VANGUARD.getId()));
+        list.add(new DailyReward(4, "Hari 4", 125, "Helm Baja", 1, null));
+        list.add(new DailyReward(5, "Hari 5", 160, "Potion Kecil", 3, null));
+        list.add(new DailyReward(6, "Hari 6", 200, "Pedang Baja", 1, null));
+        list.add(new DailyReward(7, "Hari 7", 300, null, 0, ProfileBorder.AETHER_GLOW.getId()));
         this.rewards = Collections.unmodifiableList(list);
         loadProperties();
     }
@@ -169,7 +197,14 @@ public class DailyWeeksService {
         }
 
         StringBuilder notes = new StringBuilder();
-        if (reward.itemName() != null && !reward.itemName().isBlank() && reward.itemQuantity() > 0) {
+        ProfileBorder rewardBorder = reward.border();
+        if (rewardBorder != null) {
+            if (player.unlockBorder(rewardBorder.getId())) {
+                notes.append(" [Border Profil Baru Terbuka!]");
+            } else {
+                notes.append(" [Border sudah dimiliki]");
+            }
+        } else if (reward.itemName() != null && !reward.itemName().isBlank() && reward.itemQuantity() > 0) {
             if (inventory != null && itemRepository != null) {
                 Optional<Item> foundItem = findMatchingItem(itemRepository, reward.itemName());
                 if (foundItem.isPresent()) {
@@ -200,6 +235,14 @@ public class DailyWeeksService {
                 "Berhasil claim " + reward.title() + ": " + reward.summaryText() + notes + "!",
                 reward
         );
+    }
+
+    public void resetPlayerProgress(Player player) {
+        if (player == null) return;
+        String normKey = normalizeKey(resolvePlayerKey(player));
+        props.remove(normKey + ".claimedDays");
+        props.remove(normKey + ".lastClaimDate");
+        saveProperties();
     }
 
     private Optional<Item> findMatchingItem(ItemRepository itemRepository, String targetName) {

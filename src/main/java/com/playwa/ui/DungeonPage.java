@@ -2,6 +2,8 @@ package com.playwa.ui;
 
 import com.playwa.dungeon.Dungeon;
 import com.playwa.dungeon.DungeonCatalog;
+import com.playwa.model.Player;
+import com.playwa.model.ProfileBorder;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -85,11 +87,12 @@ class DungeonPage extends JPanel implements Page {
 
     @Override
     public void refresh() {
-        mcAvatar.setIcon(CharacterImage.avatar(44));
-        mcSummary.setText(m.player().getName() + "  •  Lv." + m.player().getLevel()
-                + "  •  ATK " + m.player().getTotalAttack() + " / DEF " + m.player().getTotalDefense());
+        Player p = m.player();
+        mcAvatar.setIcon(ProfileBorder.decorateAvatar(CharacterImage.avatar(44), p != null ? p.getEquippedBorder() : null, 44));
+        mcSummary.setText(p.getName() + "  •  Lv." + p.getLevel()
+                + "  •  ATK " + p.getTotalAttack() + " / DEF " + p.getTotalDefense());
 
-        int playerLevel = m.player().getLevel();
+        int playerLevel = p.getLevel();
 
         list.removeAll();
 

@@ -2,12 +2,15 @@ package com.playwa.ui;
 
 import com.playwa.model.Rarity;
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import javax.swing.plaf.basic.BasicComboBoxUI;
+import javax.swing.plaf.basic.BasicComboPopup;
+import javax.swing.plaf.basic.BasicScrollBarUI;
+import javax.swing.plaf.basic.ComboPopup;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.SimpleAttributeSet;
 import javax.swing.text.StyleConstants;
 import javax.swing.text.StyledDocument;
-import javax.swing.border.EmptyBorder;
-import javax.swing.plaf.basic.BasicScrollBarUI;
 import java.awt.*;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
@@ -86,9 +89,17 @@ public final class Theme {
         UIManager.put("TextPane.font", BODY);
         UIManager.put("EditorPane.font", BODY);
         UIManager.put("ComboBox.font", BODY);
+        UIManager.put("ComboBox.background", PANEL2);
+        UIManager.put("ComboBox.foreground", TEXT);
+        UIManager.put("ComboBox.selectionBackground", GOLD_DARK);
+        UIManager.put("ComboBox.selectionForeground", GOLD);
         UIManager.put("CheckBox.font", BODY);
         UIManager.put("RadioButton.font", BODY);
         UIManager.put("List.font", BODY);
+        UIManager.put("List.background", PANEL);
+        UIManager.put("List.foreground", TEXT);
+        UIManager.put("List.selectionBackground", GOLD_DARK);
+        UIManager.put("List.selectionForeground", GOLD);
         UIManager.put("Menu.font", BODY);
         UIManager.put("MenuItem.font", BODY);
         UIManager.put("Table.font", BODY);
@@ -105,7 +116,6 @@ public final class Theme {
         UIManager.put("ToolTip.border", BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(LINE), new EmptyBorder(4, 8, 4, 8)));
     }
-
 
     public static JPanel background() {
         JPanel panel = new JPanel(new BorderLayout());
@@ -268,31 +278,154 @@ public final class Theme {
         });
     }
 
+    /** Dropdown (JComboBox) dark fantasy dengan jarak lega & scrollbar modern. */
+    public static <T> void style(JComboBox<T> box) {
+        box.setFont(BODY);
+        box.setForeground(TEXT);
+        box.setBackground(PANEL2);
+        box.setFocusable(false);
+        box.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        box.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(LINE, 1),
+                new EmptyBorder(6, 12, 6, 10)
+        ));
+        box.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(
+                    JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus
+            ) {
+                JLabel lbl = (JLabel) super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                lbl.setFont(BODY);
+                lbl.setBorder(new EmptyBorder(7, 12, 7, 12));
+                if (index == -1) {
+                    lbl.setOpaque(false);
+                    lbl.setForeground(TEXT);
+                } else {
+                    lbl.setOpaque(true);
+                    lbl.setBackground(isSelected ? GOLD_DARK : PANEL);
+                    lbl.setForeground(isSelected ? GOLD : TEXT);
+                }
+                return lbl;
+            }
+        });
+        box.setUI(new BasicComboBoxUI() {
+            @Override
+            protected JButton createArrowButton() {
+                JButton arrow = new JButton("▾");
+                arrow.setFont(sans(Font.BOLD, 13));
+                arrow.setForeground(GOLD);
+                arrow.setBackground(PANEL2);
+                arrow.setContentAreaFilled(false);
+                arrow.setBorderPainted(false);
+                arrow.setFocusPainted(false);
+                arrow.setBorder(new EmptyBorder(0, 6, 0, 4));
+                return arrow;
+            }
+
+            @Override
+            protected ComboPopup createPopup() {
+                BasicComboPopup popup = new BasicComboPopup(comboBox) {
+                    @Override
+                    protected JScrollPane createScroller() {
+                        JScrollPane sp = super.createScroller();
+                        applyScrollBarTheme(sp, 6, 3);
+                        return sp;
+                    }
+                };
+                popup.setBorder(BorderFactory.createLineBorder(GOLD_DARK, 1));
+                popup.setBackground(PANEL);
+                return popup;
+            }
+        });
+    }
+
     private static javax.swing.border.Border fieldBorder(Color line) {
         return BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(line), new EmptyBorder(8, 10, 8, 10));
     }
 
+    /** ScrollPane dengan scrollbar kapsul modern dan jarak lega dari kartu di sebelah kirinya. */
     public static JScrollPane scroll(Component c) {
         JScrollPane sp = new JScrollPane(c);
         sp.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        sp.setBorder(null); sp.setOpaque(false); sp.getViewport().setOpaque(false);
+        sp.setBorder(null);
+        sp.setOpaque(false);
+        sp.getViewport().setOpaque(false);
         sp.getVerticalScrollBar().setUnitIncrement(18);
         sp.getViewport().setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
-        sp.getVerticalScrollBar().setPreferredSize(new Dimension(8, 0));
-        sp.getVerticalScrollBar().setUI(new BasicScrollBarUI() {
-            @Override protected void configureScrollBarColors() { thumbColor = LINE; trackColor = new Color(0, 0, 0, 0); }
+        applyScrollBarTheme(sp, 12, 4);
+        return sp;
+    }
+
+    /** Menerapkan UI scrollbar modern dengan jarak padding kiri-kanan agar tidak menempel card. */
+    public static void applyScrollBarTheme(JScrollPane sp, int leftGapFromCards, int rightEdgeGap) {
+        if (sp == null) return;
+        JScrollBar vBar = sp.getVerticalScrollBar();
+        if (vBar == null) return;
+
+        int thumbTrackWidth = 6;
+        int totalWidth = leftGapFromCards + thumbTrackWidth + rightEdgeGap;
+        vBar.setOpaque(false);
+        vBar.setPreferredSize(new Dimension(totalWidth, 0));
+        vBar.setBorder(new EmptyBorder(4, leftGapFromCards, 4, rightEdgeGap));
+
+        final boolean[] trackHovered = {false};
+        vBar.addMouseListener(new MouseAdapter() {
+            @Override public void mouseEntered(MouseEvent e) { trackHovered[0] = true; vBar.repaint(); }
+            @Override public void mouseExited(MouseEvent e) { trackHovered[0] = false; vBar.repaint(); }
+        });
+
+        vBar.setUI(new BasicScrollBarUI() {
+            @Override protected void configureScrollBarColors() {
+                thumbColor = LINE;
+                trackColor = new Color(0, 0, 0, 0);
+            }
             @Override protected JButton createDecreaseButton(int o) { return zero(); }
             @Override protected JButton createIncreaseButton(int o) { return zero(); }
-            private JButton zero() { JButton b = new JButton(); b.setPreferredSize(new Dimension(0, 0)); return b; }
-            @Override protected void paintTrack(Graphics g, JComponent c, Rectangle r) { }
+            private JButton zero() {
+                JButton b = new JButton();
+                b.setPreferredSize(new Dimension(0, 0));
+                b.setMinimumSize(new Dimension(0, 0));
+                b.setMaximumSize(new Dimension(0, 0));
+                return b;
+            }
+            @Override protected void paintTrack(Graphics g, JComponent c, Rectangle r) {
+                if (r.isEmpty() || !scrollbar.isEnabled()) return;
+                Graphics2D g2 = (Graphics2D) g.create();
+                smooth(g2);
+                int trackW = Math.max(4, r.width);
+                int trackX = r.x + (r.width - trackW) / 2;
+                g2.setColor(trackHovered[0] || isDragging
+                        ? new Color(29, 35, 48, 210)
+                        : new Color(21, 25, 35, 135));
+                g2.fillRoundRect(trackX, r.y, trackW, r.height, trackW, trackW);
+                g2.dispose();
+            }
             @Override protected void paintThumb(Graphics g, JComponent c, Rectangle r) {
                 if (r.isEmpty() || !scrollbar.isEnabled()) return;
-                Graphics2D g2 = (Graphics2D) g.create(); smooth(g2);
-                g2.setColor(isThumbRollover() || isDragging ? new Color(0x4A5063) : LINE);
-                g2.fillRoundRect(r.x + 1, r.y, r.width - 2, r.height, r.width, r.width); g2.dispose();
+                Graphics2D g2 = (Graphics2D) g.create();
+                smooth(g2);
+                boolean active = isThumbRollover() || isDragging || trackHovered[0];
+                int thumbW = Math.max(4, r.width);
+                int thumbX = r.x + (r.width - thumbW) / 2;
+                int thumbH = Math.max(28, r.height);
+                int thumbY = Math.min(r.y, Math.max(0, r.y + r.height - thumbH));
+
+                if (isDragging) {
+                    g2.setColor(GOLD);
+                } else if (isThumbRollover() || trackHovered[0]) {
+                    g2.setColor(new Color(0xC99E44));
+                } else {
+                    g2.setColor(new Color(0x465168));
+                }
+                g2.fillRoundRect(thumbX, thumbY, thumbW, thumbH, thumbW, thumbW);
+
+                if (active) {
+                    g2.setColor(new Color(255, 255, 255, 55));
+                    g2.drawRoundRect(thumbX, thumbY, thumbW - 1, thumbH - 1, thumbW, thumbW);
+                }
+                g2.dispose();
             }
         });
-        return sp;
     }
 
     /** Isi area scroll yang mengikuti lebar jendela (tidak muncul scroll horizontal). */
@@ -516,7 +649,6 @@ public final class Theme {
 
         public Log(String title) {
             super(new BorderLayout(0, 10), PANEL, 16);
-            // Beri ruang minimum agar catatan tetap terbaca pada jendela yang pendek.
             setPreferredSize(new Dimension(400, 180));
             setMinimumSize(new Dimension(0, 160));
             JPanel head = new JPanel(new BorderLayout(0, 8)); head.setOpaque(false);
@@ -553,7 +685,7 @@ public final class Theme {
                 int start = doc.getLength();
                 SimpleAttributeSet a = new SimpleAttributeSet();
                 StyleConstants.setForeground(a, animate ? PANEL : color); StyleConstants.setBold(a, bold);
-                StyleConstants.setFontFamily(a, SANS); StyleConstants.setFontSize(a, above > 0 ? 16 : 16);
+                StyleConstants.setFontFamily(a, SANS); StyleConstants.setFontSize(a, 16);
                 doc.insertString(start, text + "\n", a);
                 SimpleAttributeSet p = new SimpleAttributeSet();
                 StyleConstants.setSpaceAbove(p, above); StyleConstants.setSpaceBelow(p, 7f);

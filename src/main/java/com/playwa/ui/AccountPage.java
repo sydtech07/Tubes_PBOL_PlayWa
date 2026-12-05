@@ -1,11 +1,12 @@
 package com.playwa.ui;
 
 import com.playwa.model.Player;
+import com.playwa.model.ProfileBorder;
 import com.playwa.service.AccountService;
 import javax.swing.*;
 import java.awt.*;
 
-/** Halaman akun: info, ganti nama (berbayar), reset, dan hapus akun. */
+/** Halaman akun: info, border profil, ganti nama (berbayar), reset, dan hapus akun. */
 class AccountPage extends JPanel implements Page {
     interface Host {
         Player player();
@@ -20,12 +21,14 @@ class AccountPage extends JPanel implements Page {
     private final JLabel username = value(), hero = value(), level = value(), gold = value();
     private final JTextField newName = new JTextField();
     private final Theme.Btn renameBtn = new Theme.Btn("Ganti nama (" + AccountService.RENAME_COST + " gold)", new Color(0x7A5A1E));
+    private final JPanel borderGrid = new JPanel(new GridLayout(0, 5, 10, 10));
 
     AccountPage(Host host) {
         super(new BorderLayout()); this.host = host; setOpaque(false);
 
         JPanel column = new JPanel(); column.setOpaque(false); column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
         column.add(infoCard()); column.add(Box.createVerticalStrut(16));
+        column.add(borderCard()); column.add(Box.createVerticalStrut(16));
         column.add(renameCard()); column.add(Box.createVerticalStrut(16));
         column.add(dangerCard());
 
@@ -54,6 +57,102 @@ class AccountPage extends JPanel implements Page {
         card.add(profilePhoto, BorderLayout.WEST);
         card.add(row, BorderLayout.CENTER);
         return card;
+    }
+
+    private Theme.Card borderCard() {
+        Theme.Card card = new Theme.Card(new BorderLayout(0, 12), Theme.PANEL, 16);
+        JPanel top = new JPanel(new BorderLayout(0, 4));
+        top.setOpaque(false);
+
+        Theme.Btn unequipBtn = new Theme.Btn("Lepas Border", Theme.PANEL2);
+        unequipBtn.addActionListener(e -> {
+            Player p = host.player();
+            if (p.getEquippedBorder() == null) {
+                host.toast("Tidak ada border yang sedang dipasang.");
+                return;
+            }
+            p.equipBorder(null);
+            host.services().players().save(p);
+            host.reload();
+            host.toast("Border profil dilepas.");
+        });
+
+        JPanel headerRow = new JPanel(new BorderLayout());
+        headerRow.setOpaque(false);
+        headerRow.add(Theme.label("Koleksi Border Foto Profil", Theme.H2, Theme.TEXT), BorderLayout.WEST);
+        headerRow.add(unequipBtn, BorderLayout.EAST);
+
+        top.add(headerRow, BorderLayout.NORTH);
+        top.add(Theme.label("Dapatkan border eksklusif dari hadiah Dungeon, Petualangan, atau Daily Weeks.", Theme.BODY, Theme.MUTED), BorderLayout.SOUTH);
+
+        borderGrid.setOpaque(false);
+        card.add(top, BorderLayout.NORTH);
+        card.add(borderGrid, BorderLayout.CENTER);
+        return card;
+    }
+
+    private void rebuildBorderGrid(Player p) {
+        borderGrid.removeAll();
+        String equipped = p.getEquippedBorder();
+
+        for (ProfileBorder border : ProfileBorder.values()) {
+            boolean unlocked = p.hasBorder(border.getId());
+            boolean isEquipped = border.getId().equalsIgnoreCase(equipped);
+
+            Theme.Card item = new Theme.Card(new BorderLayout(0, 6), Theme.PANEL2, 12);
+            if (isEquipped) {
+                item.stripe(Theme.GOLD);
+            }
+
+            JLabel preview = new JLabel(border.previewIcon(64), SwingConstants.CENTER);
+            preview.setPreferredSize(new Dimension(68, 68));
+
+            JLabel title = Theme.label(border.getDisplayName(), Theme.BOLD, unlocked ? Theme.TEXT : Theme.MUTED);
+            title.setHorizontalAlignment(SwingConstants.CENTER);
+
+            JLabel source = Theme.label(
+                    "<html><center>" + (unlocked ? "Terbuka" : "🔒 " + border.getUnlockSource()) + "</center></html>",
+                    Theme.SMALL,
+                    unlocked ? Theme.GOLD : Theme.MUTED
+            );
+            source.setHorizontalAlignment(SwingConstants.CENTER);
+
+            JPanel center = new JPanel();
+            center.setOpaque(false);
+            center.setLayout(new BoxLayout(center, BoxLayout.Y_AXIS));
+            preview.setAlignmentX(Component.CENTER_ALIGNMENT);
+            title.setAlignmentX(Component.CENTER_ALIGNMENT);
+            source.setAlignmentX(Component.CENTER_ALIGNMENT);
+            center.add(preview);
+            center.add(Box.createVerticalStrut(4));
+            center.add(title);
+            center.add(Box.createVerticalStrut(2));
+            center.add(source);
+
+            String btnLabel = isEquipped ? "Terpasang" : (unlocked ? "Pakai" : "Terkunci");
+            Color btnColor = isEquipped ? Theme.GOLD_DARK : (unlocked ? new Color(0x3A4160) : Theme.SIDE);
+            Theme.Btn actionBtn = new Theme.Btn(btnLabel, btnColor);
+            actionBtn.setEnabled(unlocked && !isEquipped);
+            actionBtn.setToolTipText(unlocked ? "Pasang border " + border.getDisplayName() : "Terkunci: " + border.getUnlockSource());
+
+            actionBtn.addActionListener(e -> {
+                if (!p.hasBorder(border.getId())) {
+                    host.toast("Border ini masih terkunci! (" + border.getUnlockSource() + ")");
+                    return;
+                }
+                p.equipBorder(border.getId());
+                host.services().players().save(p);
+                host.reload();
+                host.toast("Border \"" + border.getDisplayName() + "\" berhasil dipasang!");
+            });
+
+            item.add(center, BorderLayout.CENTER);
+            item.add(actionBtn, BorderLayout.SOUTH);
+            borderGrid.add(item);
+        }
+
+        borderGrid.revalidate();
+        borderGrid.repaint();
     }
 
     private Theme.Card renameCard() {
@@ -148,6 +247,7 @@ class AccountPage extends JPanel implements Page {
         if (pw == null) return;
         try {
             host.services().account().deleteAccount(host.player(), pw);
+            com.playwa.service.SessionManager.clearSession();
             GameDialog.alert(
                     ownerWindow(),
                     "Akun Dihapus",
@@ -164,8 +264,9 @@ class AccountPage extends JPanel implements Page {
 
     @Override public void refresh() {
         Player p = host.player();
-        profilePhoto.setIcon(CharacterImage.avatar(72));
+        profilePhoto.setIcon(ProfileBorder.decorateAvatar(CharacterImage.avatar(72), p.getEquippedBorder(), 72));
         username.setText(p.getUsername()); hero.setText(p.getName()); level.setText("" + p.getLevel()); gold.setText(p.getGold() + " gold");
+        rebuildBorderGrid(p);
         boolean can = p.getGold() >= AccountService.RENAME_COST;
         renameBtn.setEnabled(can);
         renameBtn.setToolTipText(can ? null : "Gold belum cukup");

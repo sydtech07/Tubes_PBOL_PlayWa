@@ -11,9 +11,12 @@ import com.playwa.model.Usable;
 import com.playwa.service.Crafting;
 import com.playwa.service.DailyWeeksService;
 import com.playwa.ui.ItemBrowser.Entry;
+import com.playwa.service.SessionManager;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.util.*;
 import java.util.List;
@@ -66,7 +69,7 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         addPage("Shop", Theme.label("Pasar Haven", Theme.TITLE, Theme.TEXT), shopPage());
         addPage("Crafting", Theme.label("Bengkel Perajin", Theme.TITLE, Theme.TEXT), new ItemBrowser(this::craftEntries));
         addPage("Jurnal", Theme.label("Jurnal Petualang", Theme.TITLE, Theme.TEXT), new JournalPage(this::player, s.game()));
-        addPage("Akun", Theme.label("Pengaturan Akun", Theme.TITLE, Theme.TEXT), new AccountPage(this));
+        registerPage("Akun", Theme.label("Pengaturan Akun", Theme.TITLE, Theme.TEXT), new AccountPage(this));
         reload(); show("Home");
         AudioManager.playLoop("/audio/lobby.wav");
 
@@ -80,6 +83,7 @@ public class MainFrame extends JFrame implements AccountPage.Host {
 
     /** Kembali ke layar login (dipakai Logout dan setelah akun dihapus). */
     public void signOut() {
+        SessionManager.clearSession();
         restTimer.stop();
         toastTimer.stop();
 
@@ -93,7 +97,7 @@ public class MainFrame extends JFrame implements AccountPage.Host {
     public Player player() { return player; }
     public Services services() { return s; }
 
-    private <T extends JComponent & Page> void addPage(
+    private <T extends JComponent & Page> void registerPage(
             String key,
             JLabel title,
             T page
@@ -112,6 +116,14 @@ public class MainFrame extends JFrame implements AccountPage.Host {
 
         pages.add(wrap, key);
         map.put(key, page);
+    }
+
+    private <T extends JComponent & Page> void addPage(
+            String key,
+            JLabel title,
+            T page
+    ) {
+        registerPage(key, title, page);
 
         Theme.Btn button = new Theme.Btn(navLabel(key), Theme.SIDE);
 
@@ -201,7 +213,6 @@ public class MainFrame extends JFrame implements AccountPage.Host {
             case "Shop" -> "Pasar";
             case "Crafting" -> "Crafting";
             case "Jurnal" -> "Jurnal";
-            case "Akun" -> "Akun";
             default -> key;
         };
     }
@@ -214,7 +225,6 @@ public class MainFrame extends JFrame implements AccountPage.Host {
             case "Shop" -> "shop";
             case "Crafting" -> "crafting";
             case "Jurnal" -> "book";
-            case "Akun" -> "account";
             default -> "star";
         };
     }
@@ -267,6 +277,16 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         ));
 
         Theme.Card profile = new Theme.Card(new BorderLayout(0, 10), Theme.PANEL, 14).stripe(Theme.GOLD);
+        profile.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        profile.setToolTipText("Buka Pengaturan Akun");
+        profile.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (SwingUtilities.isLeftMouseButton(e)) {
+                    show("Akun");
+                }
+            }
+        });
 
         JLabel profileTitle = Theme.label("PETUALANG", Theme.sans(Font.BOLD, 12), Theme.GOLD);
         who.setFont(Theme.serif(Font.BOLD, 19));
@@ -274,7 +294,12 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         lvl.setFont(Theme.sans(Font.BOLD, 13));
         lvl.setForeground(Theme.MUTED);
 
-        profileAvatar.setIcon(CharacterImage.avatar(52));
+        // Di dalam sidebar() dan reload():
+        profileAvatar.setIcon(com.playwa.model.ProfileBorder.decorateAvatar(
+                CharacterImage.avatar(52),
+                player.getEquippedBorder(),
+                52
+        ));
         profileAvatar.setPreferredSize(new Dimension(52, 52));
 
         JPanel identity = new JPanel(new BorderLayout(11, 0)); identity.setOpaque(false);
@@ -572,7 +597,12 @@ public class MainFrame extends JFrame implements AccountPage.Host {
 
     public void reload() {
         player = s.players().findById(player.getId()).orElseThrow();
-        profileAvatar.setIcon(CharacterImage.avatar(52));
+        // Di dalam sidebar() dan reload():
+        profileAvatar.setIcon(com.playwa.model.ProfileBorder.decorateAvatar(
+                CharacterImage.avatar(52),
+                player.getEquippedBorder(),
+                52
+        ));
         updateBars(); who.setText(player.getName()); lvl.setText("Level " + player.getLevel());
         expBar.set(player.getExp(), player.expToNextLevel()); expText.setText("EXP " + player.getExp() + " / " + player.expToNextLevel());
         welcome.setText("HAVEN OUTPOST");

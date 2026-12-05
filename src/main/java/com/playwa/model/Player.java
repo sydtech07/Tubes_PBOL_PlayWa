@@ -1,6 +1,7 @@
 package com.playwa.model;
 
 import jakarta.persistence.*;
+import java.util.*;
 
 /** Encapsulation: semua atribut private, perubahan lewat method. */
 @Entity
@@ -18,6 +19,11 @@ public class Player {
     @Column(unique = true) private String username;
     private String passwordHash;
 
+    // Penyimpanan koleksi border terkunci & border aktif di foto profil
+    private String equippedBorder;
+    @Column(length = 500)
+    private String unlockedBorders = "";
+
     protected Player() {}
     public Player(String name) { this.name = name; }
 
@@ -30,11 +36,52 @@ public class Player {
         maxHp = 100; hp = 100; maxStamina = 50; stamina = 50; baseAttack = 5;
         weaponBonus = 0; helmetDef = 0; chestDef = 0; bootsDef = 0;
         weaponName = null; helmetName = null; chestName = null; bootsName = null;
+        equippedBorder = null;
+        unlockedBorders = "";
     }
 
     public Player(String name, String username, String passwordHash) { this.name = name; this.username = username; this.passwordHash = passwordHash; }
     public String getUsername() { return username; }
     public String getPasswordHash() { return passwordHash; }
+
+    // --- Manajemen Border Profil ---
+    public Set<String> getUnlockedBorders() {
+        Set<String> set = new LinkedHashSet<>();
+        if (unlockedBorders != null && !unlockedBorders.isBlank()) {
+            for (String s : unlockedBorders.split(",")) {
+                if (!s.isBlank()) set.add(s.trim());
+            }
+        }
+        return set;
+    }
+
+    public boolean hasBorder(String borderId) {
+        return borderId != null && getUnlockedBorders().contains(borderId.trim());
+    }
+
+    public boolean unlockBorder(String borderId) {
+        if (borderId == null || borderId.isBlank()) return false;
+        Set<String> current = getUnlockedBorders();
+        boolean added = current.add(borderId.trim());
+        if (added) {
+            this.unlockedBorders = String.join(",", current);
+        }
+        return added;
+    }
+
+    public String getEquippedBorder() { return equippedBorder; }
+
+    public boolean equipBorder(String borderId) {
+        if (borderId == null || borderId.isBlank()) {
+            this.equippedBorder = null;
+            return true;
+        }
+        if (!hasBorder(borderId)) {
+            return false;
+        }
+        this.equippedBorder = borderId.trim();
+        return true;
+    }
 
     public void equip(Weapon weapon) { weaponBonus = weapon.getAttackPower(); weaponName = weapon.getName(); }
     public int getTotalAttack() { return baseAttack + weaponBonus; }

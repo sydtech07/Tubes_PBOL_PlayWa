@@ -7,6 +7,7 @@ import com.playwa.model.InventorySlot;
 import com.playwa.model.Item;
 import com.playwa.model.Player;
 import com.playwa.model.Potion;
+import com.playwa.model.ProfileBorder;
 import com.playwa.model.Usable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -56,6 +57,9 @@ final class BattleDialog extends JDialog {
             boolean leveledUp,
             int newLevel,
             Map<String, Integer> lootCounts,
+            ProfileBorder unlockedBorder,
+            String borderProgressText,
+            ProfileBorder nextTargetBorder,
             int clearedFloors,
             int floorCount,
             boolean isDungeon,
@@ -281,9 +285,31 @@ final class BattleDialog extends JDialog {
             Map<String, Integer> lootCounts = new LinkedHashMap<>();
             result.getLoot().forEach(it -> lootCounts.merge(it.getName(), 1, Integer::sum));
 
+            ProfileBorder unlockedBorder = null;
+            String borderProgressText = null;
+            ProfileBorder nextTargetBorder = null;
+            List<String> displayLogs = new ArrayList<>();
+
+            for (String rawLog : result.getLogs()) {
+                if (rawLog.startsWith("BORDER_UNLOCKED:")) {
+                    unlockedBorder = ProfileBorder.fromId(rawLog.substring("BORDER_UNLOCKED:".length()));
+                } else if (rawLog.startsWith("BORDER_PROGRESS:")) {
+                    String[] parts = rawLog.split(":");
+                    if (parts.length >= 3) {
+                        borderProgressText = parts[1];
+                        nextTargetBorder = ProfileBorder.fromId(parts[2]);
+                    }
+                } else {
+                    displayLogs.add(rawLog);
+                }
+            }
+
             List<String> summary = new ArrayList<>();
-            if (result.getExp() > 0 || result.getGold() > 0 || !result.getLoot().isEmpty()) {
+            if (result.getExp() > 0 || result.getGold() > 0 || !result.getLoot().isEmpty() || unlockedBorder != null) {
                 summary.add("+" + result.getExp() + " EXP  •  +" + result.getGold() + " gold");
+                if (unlockedBorder != null) {
+                    summary.add("Hadiah Border Baru: " + unlockedBorder.getDisplayName());
+                }
                 if (result.getLoot().isEmpty()) summary.add("Loot: tidak ada");
                 else {
                     lootCounts.forEach((name, count) -> summary.add("Loot: " + name + (count > 1 ? " x" + count : "")));
@@ -296,7 +322,8 @@ final class BattleDialog extends JDialog {
                     + " diberikan / " + session.getDamageTaken() + " diterima");
             summary.add("Critical " + session.getCriticalHits() + "  •  dodge " + session.getDodges()
                     + "  •  item dipakai " + session.getItemsUsed());
-            summary.addAll(result.getLogs());
+            summary.addAll(displayLogs);
+
             String header = encounterTitle.getText() + "  •  " + stateLabel(session.getState());
             adventureLog.add(header, ending);
             if (!summary.isEmpty()) adventureLog.add("HASIL", summary);
@@ -311,6 +338,9 @@ final class BattleDialog extends JDialog {
                     result.isLeveledUp(),
                     session.getPlayer().getLevel(),
                     lootCounts,
+                    unlockedBorder,
+                    borderProgressText,
+                    nextTargetBorder,
                     session.getClearedFloors(),
                     session.getFloorCount(),
                     session.getMode() == BattleSession.Mode.DUNGEON,
@@ -320,7 +350,7 @@ final class BattleDialog extends JDialog {
                     session.getCriticalHits(),
                     session.getDodges(),
                     session.getItemsUsed(),
-                    new ArrayList<>(result.getLogs())
+                    displayLogs
             );
         } catch (RuntimeException ex) {
             LOG.error("Gagal menyimpan hasil pertarungan {} untuk player {}.",
@@ -428,6 +458,49 @@ final class BattleDialog extends JDialog {
             JLabel lvlUp = Theme.label("★ LEVEL UP! SEKARANG LEVEL " + data.newLevel() + " ★", Theme.BOLD, Theme.GOLD);
             lvlUp.setAlignmentX(Component.LEFT_ALIGNMENT);
             rewardBody.add(lvlUp);
+        }
+
+        // Kotak khusus Hadiah Border Baru atau Progres 3x Kemenangan Dungeon
+        if (data.unlockedBorder() != null) {
+            rewardBody.add(Box.createVerticalStrut(12));
+            Theme.Card borderBanner = new Theme.Card(new BorderLayout(12, 0), new Color(0x282115), 12).stripe(Theme.GOLD);
+            borderBanner.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(Theme.GOLD, 1),
+                    new EmptyBorder(10, 12, 10, 12)
+            ));
+            JLabel borderIcon = new JLabel(data.unlockedBorder().previewIcon(48));
+            JPanel borderTextCol = new JPanel();
+            borderTextCol.setOpaque(false);
+            borderTextCol.setLayout(new BoxLayout(borderTextCol, BoxLayout.Y_AXIS));
+            borderTextCol.add(Theme.label("★ BORDER PROFIL BARU TERBUKA! ★", Theme.sans(Font.BOLD, 11), Theme.GOLD));
+            borderTextCol.add(Box.createVerticalStrut(2));
+            borderTextCol.add(Theme.label("Border " + data.unlockedBorder().getDisplayName(), Theme.BOLD, Theme.TEXT));
+            borderTextCol.add(Box.createVerticalStrut(2));
+            borderTextCol.add(Theme.label("Dapat dipasang di menu Pengaturan Akun", Theme.SMALL, Theme.MUTED));
+
+            borderBanner.add(borderIcon, BorderLayout.WEST);
+            borderBanner.add(borderTextCol, BorderLayout.CENTER);
+            borderBanner.setAlignmentX(Component.LEFT_ALIGNMENT);
+            borderBanner.setMaximumSize(new Dimension(Integer.MAX_VALUE, 82));
+            rewardBody.add(borderBanner);
+        } else if (data.isDungeon() && data.state() == BattleSession.State.WON && data.borderProgressText() != null) {
+            rewardBody.add(Box.createVerticalStrut(12));
+            Theme.Card progressBanner = new Theme.Card(new BorderLayout(12, 0), Theme.PANEL2, 12).stripe(Theme.STA);
+            progressBanner.setBorder(new EmptyBorder(8, 12, 8, 12));
+            if (data.nextTargetBorder() != null) {
+                progressBanner.add(new JLabel(data.nextTargetBorder().previewIcon(40)), BorderLayout.WEST);
+            }
+            JPanel progCol = new JPanel();
+            progCol.setOpaque(false);
+            progCol.setLayout(new BoxLayout(progCol, BoxLayout.Y_AXIS));
+            progCol.add(Theme.label("PROGRES HADIAH BORDER DUNGEON (" + data.borderProgressText() + " MENANG)", Theme.sans(Font.BOLD, 11), Theme.STA));
+            progCol.add(Box.createVerticalStrut(2));
+            String nextName = data.nextTargetBorder() != null ? data.nextTargetBorder().getDisplayName() : "Border Dungeon";
+            progCol.add(Theme.label("Menang 3x dungeon untuk membuka Border " + nextName, Theme.SMALL, Theme.MUTED));
+            progressBanner.add(progCol, BorderLayout.CENTER);
+            progressBanner.setAlignmentX(Component.LEFT_ALIGNMENT);
+            progressBanner.setMaximumSize(new Dimension(Integer.MAX_VALUE, 68));
+            rewardBody.add(progressBanner);
         }
 
         rewardBody.add(Box.createVerticalStrut(14));
