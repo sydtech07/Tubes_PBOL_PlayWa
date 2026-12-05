@@ -7,9 +7,11 @@ import com.playwa.dungeon.Dungeon;
 import com.playwa.model.InventorySlot;
 import com.playwa.model.Item;
 import com.playwa.model.Player;
+import com.playwa.model.ProfileBorder;
 import com.playwa.model.Usable;
 import com.playwa.service.Crafting;
 import com.playwa.service.DailyWeeksService;
+import com.playwa.service.SessionManager;
 import com.playwa.ui.ItemBrowser.Entry;
 import com.playwa.service.SessionManager;
 import javax.swing.*;
@@ -21,7 +23,7 @@ import java.awt.image.BufferedImage;
 import java.util.*;
 import java.util.List;
 
-/** Jendela utama: top bar, sidebar, dan halaman-halaman game. */
+/** Jendela utama: panggung Haven dengan gerbang navigasi di bagian bawah. */
 public class MainFrame extends JFrame implements AccountPage.Host {
     private final Services s;
     private Player player;
@@ -37,8 +39,6 @@ public class MainFrame extends JFrame implements AccountPage.Host {
             lvl = Theme.label("", Theme.SMALL, Theme.MUTED), welcome = Theme.label("", Theme.TITLE, Theme.TEXT),
             toast = Theme.label(" ", Theme.BODY, Theme.GOLD);
     private final JLabel profileAvatar = new JLabel();
-    private final Theme.Bar expBar = new Theme.Bar(Theme.EXP);
-    private final JLabel expText = Theme.label(" ", Theme.SMALL, Theme.MUTED);
     private final javax.swing.Timer toastTimer = new javax.swing.Timer(4500, e -> toast.setText(" "));
     private final JPanel navBox = new JPanel();
 
@@ -57,19 +57,24 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         pages.setOpaque(false);
         JPanel center = new JPanel(new BorderLayout(0, 8));
         center.setOpaque(false);
-        center.setBorder(new EmptyBorder(16, 20, 10, 20));
+        center.setBorder(new EmptyBorder(12, 20, 8, 20));
         center.add(pages, BorderLayout.CENTER); center.add(toast, BorderLayout.SOUTH);
-        root.add(topBar(), BorderLayout.NORTH); root.add(sidebar(), BorderLayout.WEST); root.add(center, BorderLayout.CENTER);
+        root.add(topBar(), BorderLayout.NORTH);
+        root.add(center, BorderLayout.CENTER);
+        root.add(navigationDock(), BorderLayout.SOUTH);
 
-        Theme.Log homeLog = new Theme.Log("Catatan Petualangan"), dungeonLog = new Theme.Log("Laporan Dungeon");
-        home = new HomePage(this, homeLog);
+        home = new HomePage(this);
         addPage("Home", welcome, home);
-        addPage("Dungeon", Theme.label("Gerbang Dungeon", Theme.TITLE, Theme.TEXT), new DungeonPage(this, dungeonLog));
+        addPage("Dungeon", Theme.label("Gerbang Dungeon", Theme.TITLE, Theme.TEXT), new DungeonPage(this));
         addPage("Inventory", Theme.label("Tas Petualang", Theme.TITLE, Theme.TEXT), new ItemBrowser(this::inventoryEntries));
         addPage("Shop", Theme.label("Pasar Haven", Theme.TITLE, Theme.TEXT), shopPage());
         addPage("Crafting", Theme.label("Bengkel Perajin", Theme.TITLE, Theme.TEXT), new ItemBrowser(this::craftEntries));
+<<<<<<< HEAD
         addPage("Jurnal", Theme.label("Jurnal Petualang", Theme.TITLE, Theme.TEXT), new JournalPage(this::player, s.game()));
         registerPage("Akun", Theme.label("Pengaturan Akun", Theme.TITLE, Theme.TEXT), new AccountPage(this));
+=======
+        registerPage("Akun", Theme.label("Profil Petualang", Theme.TITLE, Theme.TEXT), new AccountPage(this));
+>>>>>>> 66da6d1 (ngantuk 2.0 :v)
         reload(); show("Home");
         AudioManager.playLoop("/audio/lobby.wav");
 
@@ -95,6 +100,7 @@ public class MainFrame extends JFrame implements AccountPage.Host {
     }
 
     public Player player() { return player; }
+    public boolean isResting() { return resting; }
     public Services services() { return s; }
 
     private <T extends JComponent & Page> void registerPage(
@@ -127,14 +133,15 @@ public class MainFrame extends JFrame implements AccountPage.Host {
 
         Theme.Btn button = new Theme.Btn(navLabel(key), Theme.SIDE);
 
-        button.setHorizontalAlignment(SwingConstants.LEFT);
-        button.setIcon(Theme.icon(navIcon(key), Theme.MUTED, 17));
-        button.setIconTextGap(11);
-        button.setFont(Theme.BOLD);
+        button.setHorizontalAlignment(SwingConstants.CENTER);
+        button.setHorizontalTextPosition(SwingConstants.CENTER);
+        button.setVerticalTextPosition(SwingConstants.BOTTOM);
+        button.setIcon(Theme.icon(navIcon(key), Theme.MUTED, 19));
+        button.setIconTextGap(3);
+        button.setFont(Theme.sans(Font.BOLD, 15));
         button.setForeground(Theme.TEXT);
-        button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
-        button.setPreferredSize(new Dimension(198, 48));
-        button.setAlignmentX(Component.LEFT_ALIGNMENT);
+        button.setMaximumSize(new Dimension(116, 66));
+        button.setPreferredSize(new Dimension(116, 66));
         button.setCursor(new Cursor(Cursor.HAND_CURSOR));
         button.setToolTipText("Buka halaman " + key);
 
@@ -143,7 +150,6 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         nav.put(key, button);
 
         navBox.add(button);
-        navBox.add(Box.createVerticalStrut(7));
     }
 
     private JPanel topBar() {
@@ -156,19 +162,40 @@ public class MainFrame extends JFrame implements AccountPage.Host {
 
         JPanel brand = new JPanel(new BorderLayout(12, 0));
         brand.setOpaque(false);
-        brand.add(new BrandSigil(), BorderLayout.WEST);
+        brand.add(new HavenMark(48), BorderLayout.WEST);
 
         JPanel wordmark = new JPanel();
         wordmark.setOpaque(false);
         wordmark.setLayout(new BoxLayout(wordmark, BoxLayout.Y_AXIS));
-        wordmark.add(Theme.label("PLAY W.A", Theme.serif(Font.BOLD, 25), Theme.GOLD));
+        wordmark.add(Theme.label("PLAY W.A", Theme.serif(Font.BOLD, 28), Theme.GOLD));
         wordmark.add(Box.createVerticalStrut(2));
         wordmark.add(Theme.label("WORLD ADVENTURE  •  HAVEN FRONTIER", Theme.sans(Font.BOLD, 12), Theme.MUTED));
 
         brand.add(wordmark, BorderLayout.CENTER);
 
-        JPanel stats = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
+        JPanel stats = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         stats.setOpaque(false);
+
+        Theme.Card traveler = new Theme.Card(new BorderLayout(8, 0), Theme.PANEL, 7);
+        profileAvatar.setIcon(ProfileBorder.decorateAvatar(
+                CharacterImage.avatar(38), player.getEquippedBorder(), 38
+        ));
+        profileAvatar.setPreferredSize(new Dimension(38, 38));
+        who.setFont(Theme.serif(Font.BOLD, 16));
+        who.setForeground(Theme.TEXT);
+        lvl.setFont(Theme.sans(Font.BOLD, 11));
+        lvl.setForeground(Theme.MUTED);
+        JPanel travelerText = new JPanel();
+        travelerText.setOpaque(false);
+        travelerText.setLayout(new BoxLayout(travelerText, BoxLayout.Y_AXIS));
+        travelerText.add(Theme.label("PETUALANG", Theme.sans(Font.BOLD, 9), Theme.GOLD));
+        travelerText.add(who);
+        travelerText.add(lvl);
+        traveler.add(profileAvatar, BorderLayout.WEST);
+        traveler.add(travelerText, BorderLayout.CENTER);
+        traveler.setPreferredSize(new Dimension(178, 48));
+        makeProfileClickable(traveler);
+        stats.add(traveler);
 
         stats.add(createTopStat("VITALITAS", hp, hpText, Theme.HP));
         stats.add(createTopStat("STAMINA", sta, staText, Theme.STA));
@@ -212,7 +239,10 @@ public class MainFrame extends JFrame implements AccountPage.Host {
             case "Inventory" -> "Inventory";
             case "Shop" -> "Pasar";
             case "Crafting" -> "Crafting";
+<<<<<<< HEAD
             case "Jurnal" -> "Jurnal";
+=======
+>>>>>>> 66da6d1 (ngantuk 2.0 :v)
             default -> key;
         };
     }
@@ -224,24 +254,12 @@ public class MainFrame extends JFrame implements AccountPage.Host {
             case "Inventory" -> "inventory";
             case "Shop" -> "shop";
             case "Crafting" -> "crafting";
+<<<<<<< HEAD
             case "Jurnal" -> "book";
+=======
+>>>>>>> 66da6d1 (ngantuk 2.0 :v)
             default -> "star";
         };
-    }
-
-    private static final class BrandSigil extends JComponent {
-        BrandSigil() { setPreferredSize(new Dimension(48, 48)); }
-        @Override protected void paintComponent(Graphics graphics) {
-            Graphics2D g = (Graphics2D) graphics.create(); Theme.smooth(g);
-            int x = (getWidth() - 42) / 2, y = (getHeight() - 44) / 2;
-            Polygon shield = new Polygon(new int[]{x + 21, x + 39, x + 36, x + 31, x + 21, x + 11, x + 6, x + 3},
-                    new int[]{y + 1, y + 7, y + 27, y + 36, y + 43, y + 36, y + 27, y + 7}, 8);
-            g.setPaint(new GradientPaint(0, y, new Color(0x554321), 0, y + 44, new Color(0x171A21)));
-            g.fillPolygon(shield); g.setColor(Theme.GOLD); g.setStroke(new BasicStroke(1.5f)); g.drawPolygon(shield);
-            g.setFont(Theme.serif(Font.BOLD, 15)); g.setColor(Theme.GOLD);
-            FontMetrics fm = g.getFontMetrics(); g.drawString("WA", x + 21 - fm.stringWidth("WA") / 2, y + 25);
-            g.dispose();
-        }
     }
 
     private static final class CoinMark extends JComponent {
@@ -258,7 +276,7 @@ public class MainFrame extends JFrame implements AccountPage.Host {
     private JPanel createTopStat(String title, Theme.Bar progress, JLabel value, Color color) {
         JPanel panel = new JPanel(new BorderLayout(0, 5));
         panel.setOpaque(false);
-        panel.setPreferredSize(new Dimension(150, 43));
+        panel.setPreferredSize(new Dimension(128, 43));
         JLabel heading = Theme.label(title, Theme.sans(Font.BOLD, 12), color);
         progress.setPreferredSize(new Dimension(90, 8));
         JPanel valuePanel = new JPanel(new BorderLayout(8, 0)); valuePanel.setOpaque(false);
@@ -267,15 +285,22 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         return panel;
     }
 
-    private JPanel sidebar() {
-        JPanel side = new JPanel(new BorderLayout(0, 20));
-        side.setBackground(Theme.SIDE);
-        side.setPreferredSize(new Dimension(238, 0));
-        side.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 0, 1, Theme.LINE),
-                new EmptyBorder(18, 14, 15, 14)
-        ));
+    private void makeProfileClickable(Component component) {
+        component.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        if (component instanceof JComponent swingComponent) {
+            swingComponent.setToolTipText("Buka profil dan pengaturan akun");
+        }
+        component.addMouseListener(new MouseAdapter() {
+            @Override public void mouseClicked(MouseEvent e) {
+                if (SwingUtilities.isLeftMouseButton(e)) show("Akun");
+            }
+        });
+        if (component instanceof Container container) {
+            for (Component child : container.getComponents()) makeProfileClickable(child);
+        }
+    }
 
+<<<<<<< HEAD
         Theme.Card profile = new Theme.Card(new BorderLayout(0, 10), Theme.PANEL, 14).stripe(Theme.GOLD);
         profile.setCursor(new Cursor(Cursor.HAND_CURSOR));
         profile.setToolTipText("Buka Pengaturan Akun");
@@ -333,28 +358,53 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         profile.add(profileContent, BorderLayout.CENTER);
 
         JLabel menuTitle = Theme.label("JELAJAHI DUNIA", Theme.sans(Font.BOLD, 12), Theme.MUTED);
+=======
+    private JPanel navigationDock() {
+        JPanel shell = new JPanel(new BorderLayout());
+        shell.setOpaque(false);
+        shell.setBorder(new EmptyBorder(0, 20, 12, 20));
+>>>>>>> 66da6d1 (ngantuk 2.0 :v)
 
         navBox.removeAll();
         navBox.setOpaque(false);
-        navBox.setLayout(new BoxLayout(navBox, BoxLayout.Y_AXIS));
+        navBox.setLayout(new FlowLayout(FlowLayout.LEFT, 6, 0));
 
-        JPanel menu = new JPanel(new BorderLayout(0, 12));
-        menu.setOpaque(false);
-        JScrollPane navScroll = Theme.scroll(navBox);
-        navScroll.setBorder(null);
-        navScroll.setOpaque(false);
-        navScroll.getViewport().setOpaque(false);
-        navScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        navScroll.getVerticalScrollBar().setUnitIncrement(18);
-        SmoothScroll.apply(navScroll);
-        menu.add(menuTitle, BorderLayout.NORTH);
-        menu.add(navScroll, BorderLayout.CENTER);
+        Theme.Card dock = new Theme.Card(new BorderLayout(14, 0), Theme.SIDE, 9);
+        Theme.Card location = new Theme.Card(new BorderLayout(12, 0), new Color(0x151A23), 10);
+        location.setPreferredSize(new Dimension(270, 64));
+        location.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(0x665334)),
+                new EmptyBorder(5, 10, 5, 12)
+        ));
 
-        Theme.Btn out = new Theme.Btn("Keluar dari permainan", Theme.RED);
-        out.setHorizontalAlignment(SwingConstants.CENTER);
-        out.setFont(Theme.BOLD);
-        out.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
-        out.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        JPanel regionText = new JPanel();
+        regionText.setOpaque(false);
+        regionText.setLayout(new BoxLayout(regionText, BoxLayout.Y_AXIS));
+        regionText.add(Theme.label("SAFE HAVEN  ·  ZONE 01", Theme.sans(Font.BOLD, 10), Theme.GOLD));
+        regionText.add(Box.createVerticalStrut(2));
+        regionText.add(Theme.label("Haven Outpost", Theme.serif(Font.BOLD, 18), Theme.TEXT));
+        regionText.add(Theme.label("Pos perbatasan", Theme.sans(Font.PLAIN, 12), Theme.MUTED));
+        location.add(new RegionSeal(50), BorderLayout.WEST);
+        location.add(regionText, BorderLayout.CENTER);
+        JPanel safety = new JPanel();
+        safety.setOpaque(false);
+        safety.setLayout(new BoxLayout(safety, BoxLayout.Y_AXIS));
+        safety.add(Box.createVerticalGlue());
+        JLabel safeDot = Theme.label("●", Theme.sans(Font.BOLD, 13), Theme.STA);
+        safeDot.setAlignmentX(Component.CENTER_ALIGNMENT);
+        safety.add(safeDot);
+        JLabel safeText = Theme.label("AMAN", Theme.sans(Font.BOLD, 9), Theme.STA);
+        safeText.setAlignmentX(Component.CENTER_ALIGNMENT);
+        safety.add(safeText);
+        safety.add(Box.createVerticalGlue());
+        location.add(safety, BorderLayout.EAST);
+        dock.add(location, BorderLayout.WEST);
+        dock.add(navBox, BorderLayout.CENTER);
+
+        Theme.Btn out = new Theme.Btn("Keluar", Theme.RED);
+        out.setIcon(Theme.icon("account", Theme.TEXT, 17));
+        out.setIconTextGap(7);
+        out.setPreferredSize(new Dimension(110, 46));
         out.addActionListener(e -> {
             boolean confirmed = GameDialog.confirm(
                     this,
@@ -363,20 +413,52 @@ public class MainFrame extends JFrame implements AccountPage.Host {
                     "Keluar",
                     Theme.RED
             );
-            if (confirmed) {
-                signOut();
-            }
+            if (confirmed) signOut();
         });
+        dock.add(out, BorderLayout.EAST);
+        shell.add(dock, BorderLayout.CENTER);
+        return shell;
+    }
 
-        JPanel lower = new JPanel(new BorderLayout(0, 8)); lower.setOpaque(false);
-        JLabel location = Theme.label("HAVEN  •  SAFE OUTPOST", Theme.sans(Font.BOLD, 12), Theme.MUTED);
-        location.setHorizontalAlignment(SwingConstants.CENTER);
-        lower.add(location, BorderLayout.NORTH); lower.add(out, BorderLayout.SOUTH);
-        side.add(profile, BorderLayout.NORTH);
-        side.add(menu, BorderLayout.CENTER);
-        side.add(lower, BorderLayout.SOUTH);
+    /** Medali peta Haven untuk menandai lokasi aman pada dock navigasi. */
+    private static final class RegionSeal extends JComponent {
+        private final int size;
 
-        return side;
+        RegionSeal(int size) {
+            this.size = size;
+            setPreferredSize(new Dimension(size, size));
+            setMinimumSize(new Dimension(size, size));
+            setOpaque(false);
+        }
+
+        @Override protected void paintComponent(Graphics graphics) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            Theme.smooth(g);
+            double scale = Math.min(getWidth(), getHeight()) / 52.0;
+            g.translate((getWidth() - 52 * scale) / 2, (getHeight() - 52 * scale) / 2);
+            g.scale(scale, scale);
+
+            g.setColor(new Color(0x1C222D));
+            g.fillOval(2, 2, 48, 48);
+            g.setColor(new Color(0x9A7940));
+            g.setStroke(new BasicStroke(1.3f));
+            g.drawOval(2, 2, 48, 48);
+            g.setColor(new Color(0x4E5E4A));
+            g.fillPolygon(new int[]{8, 18, 24, 34, 45}, new int[]{34, 20, 29, 16, 34}, 5);
+            g.setColor(new Color(0x8A7650));
+            g.fillPolygon(new int[]{8, 17, 24, 32, 45}, new int[]{38, 29, 34, 25, 38}, 5);
+            g.setColor(new Color(0xC8A75F));
+            g.setStroke(new BasicStroke(1.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.drawLine(8, 39, 44, 39);
+            g.drawLine(13, 13, 19, 13);
+            g.drawLine(16, 10, 16, 16);
+            g.setColor(new Color(0xF0CB72));
+            g.fillOval(34, 11, 5, 5);
+            g.setColor(new Color(0xF0CB72));
+            g.setStroke(new BasicStroke(1f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.drawLine(36, 16, 32, 23);
+            g.dispose();
+        }
     }
 
     private ShopPage shopPage() {
@@ -490,11 +572,10 @@ public class MainFrame extends JFrame implements AccountPage.Host {
     public static final int REST_SECONDS_PER_STAMINA = 2;
     private javax.swing.Timer restTimer;
     private boolean resting;
-    private Theme.Log restLog;
     private HomePage home;
     private boolean busy;
 
-    public void run(Activity a, Theme.Log log) {
+    public void run(Activity a) {
         if (resting) { toast("Hentikan istirahat dulu (klik Berhenti)."); return; }
         if (busy) { toast("Tunggu petualangan selesai..."); return; }
         busy = true;
@@ -506,7 +587,9 @@ public class MainFrame extends JFrame implements AccountPage.Host {
             @Override protected void done() {
                 try {
                     ActivityResult result = get();
-                    log.play(a.getName(), result.getLogs(), summary(result), () -> { busy = false; reload(); });
+                    new ExploreResultDialog(MainFrame.this, player, result).setVisible(true);
+                    busy = false;
+                    reload();
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt(); busy = false; error(ex);
                 } catch (java.util.concurrent.ExecutionException ex) {
@@ -516,22 +599,22 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         }.execute();
     }
 
-    public void startHunt(Theme.Log log) {
-        openBattle(log, () -> s.game().startHunt(player));
+    public void startHunt() {
+        openBattle(() -> s.game().startHunt(player));
     }
 
-    public void startDungeon(Dungeon dungeon, Theme.Log log) {
-        openBattle(log, () -> s.game().startDungeon(player, dungeon));
+    public void startDungeon(Dungeon dungeon) {
+        openBattle(() -> s.game().startDungeon(player, dungeon));
     }
 
-    private void openBattle(Theme.Log log, java.util.function.Supplier<BattleSession> begin) {
+    private void openBattle(java.util.function.Supplier<BattleSession> begin) {
         if (resting) { toast("Selesaikan istirahat dulu sebelum bertarung."); return; }
         if (busy) { toast("Tunggu aktivitas sebelumnya selesai."); return; }
         try {
             BattleSession session = begin.get();
             updateBars();
             busy = true;
-            new BattleDialog(this, session, s, log, () -> { busy = false; reload(); }).setVisible(true);
+            new BattleDialog(this, session, s, () -> { busy = false; reload(); }).setVisible(true);
         } catch (IllegalArgumentException ex) {
             busy = false;
             toast(ex.getMessage());
@@ -541,29 +624,17 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         }
     }
 
-    private List<String> summary(ActivityResult r) {
-        List<String> out = new ArrayList<>();
-        if (r.getExp() == 0 && r.getGold() == 0 && r.getLoot().isEmpty()) return out;
-        out.add("+" + r.getExp() + " EXP, +" + r.getGold() + " gold");
-        Map<String, Integer> count = new LinkedHashMap<>();
-        r.getLoot().forEach(i -> count.merge(i.getName(), 1, Integer::sum));
-        out.add(count.isEmpty() ? "Item: tidak ada" : "Item: " + count.entrySet().stream()
-                .map(e -> e.getKey() + " x" + e.getValue()).collect(java.util.stream.Collectors.joining(", ")));
-        if (r.isLeveledUp()) out.add("LEVEL UP! Sekarang level " + player.getLevel());
-        return out;
-    }
-
-    public void rest(Theme.Log log) {
-        if (busy) { toast("Tunggu petualangan selesai..."); return; }
-        if (resting) { stopRest("Kamu berhenti beristirahat."); return; }
+    public boolean rest() {
+        if (busy) { toast("Tunggu petualangan selesai..."); return false; }
+        if (resting) { stopRest("Kamu berhenti beristirahat."); return false; }
         if (player.getStamina() >= player.getMaxStamina() && player.getHp() >= player.getMaxHp()) {
-            toast("Kamu sudah segar, tidak perlu istirahat."); return;
+            toast("Kamu sudah segar, tidak perlu istirahat."); return false;
         }
-        resting = true; restLog = log;
-        log.add("Istirahat", List.of("Kamu duduk bersandar dan memejamkan mata... (+1 stamina tiap "
-                + REST_SECONDS_PER_STAMINA + " detik)"));
+        resting = true;
+        toast("Istirahat dimulai • +1 stamina tiap " + REST_SECONDS_PER_STAMINA + " detik.");
         home.setResting(true, restInfo());
         restTimer.start();
+        return true;
     }
 
     private void restTick() {
@@ -577,8 +648,8 @@ public class MainFrame extends JFrame implements AccountPage.Host {
 
     private void stopRest(String message) {
         restTimer.stop(); resting = false;
-        restLog.add("Selesai istirahat", List.of(message, restInfo() + "  |  HP " + player.getHp() + "/" + player.getMaxHp()));
         home.setResting(false, "");
+        toast(message + " • " + restInfo() + " • HP " + player.getHp() + "/" + player.getMaxHp());
     }
 
     private String restInfo() { return "STA " + player.getStamina() + "/" + player.getMaxStamina(); }
@@ -597,6 +668,7 @@ public class MainFrame extends JFrame implements AccountPage.Host {
 
     public void reload() {
         player = s.players().findById(player.getId()).orElseThrow();
+<<<<<<< HEAD
         // Di dalam sidebar() dan reload():
         profileAvatar.setIcon(com.playwa.model.ProfileBorder.decorateAvatar(
                 CharacterImage.avatar(52),
@@ -605,6 +677,16 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         ));
         updateBars(); who.setText(player.getName()); lvl.setText("Level " + player.getLevel());
         expBar.set(player.getExp(), player.expToNextLevel()); expText.setText("EXP " + player.getExp() + " / " + player.expToNextLevel());
+=======
+        profileAvatar.setIcon(ProfileBorder.decorateAvatar(
+                CharacterImage.avatar(38), player.getEquippedBorder(), 38
+        ));
+        updateBars();
+        String playerName = player.getName();
+        who.setText(playerName.length() > 12 ? playerName.substring(0, 11) + "…" : playerName);
+        who.setToolTipText(playerName);
+        lvl.setText("LEVEL " + player.getLevel());
+>>>>>>> 66da6d1 (ngantuk 2.0 :v)
         welcome.setText("HAVEN OUTPOST");
         map.values().forEach(Page::refresh);
         SmoothScroll.applyRecursively(pages);
@@ -630,7 +712,7 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         nav.forEach((name, button) -> {
             boolean active = name.equals(key);
             button.setSelected(active);
-            button.setBase(active ? Theme.GOLD_DARK : Theme.SIDE);
+            button.setBase(active ? Theme.GOLD_DARK : Theme.PANEL2);
             button.setForeground(active ? Theme.GOLD : Theme.TEXT);
             button.setIcon(Theme.icon(navIcon(name), active ? Theme.GOLD : Theme.MUTED, 17));
         });

@@ -4,6 +4,7 @@ import javax.imageio.ImageIO;
 import javax.swing.Icon;
 import javax.swing.ImageIcon;
 import java.awt.Graphics2D;
+import java.awt.Polygon;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -58,6 +59,10 @@ public final class ItemImage {
     }
 
     private static BufferedImage extractCustomTile(String itemName) throws IOException {
+        if (itemName.equals("kapak batu") || itemName.equals("kapak perang")) {
+            return createStoneAxeTile();
+        }
+
         CropRect rect = CUSTOM_CROPS.get(itemName);
         if (rect == null) {
             return null;
@@ -83,6 +88,62 @@ public final class ItemImage {
         }
 
         return source.getSubimage(x, y, w, h);
+    }
+
+    /** Kapak pixel art buatan Java; atlas lama mengarahkannya ke ikon inti naga berbentuk orb. */
+    private static BufferedImage createStoneAxeTile() {
+        BufferedImage tile = new BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = tile.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+
+        Polygon handle = new Polygon(
+                new int[]{4, 7, 27, 24},
+                new int[]{24, 28, 10, 7},
+                4
+        );
+        g.setColor(new java.awt.Color(0x4C2A20));
+        g.fillPolygon(handle);
+        Polygon wood = new Polygon(
+                new int[]{5, 7, 25, 23},
+                new int[]{24, 26, 10, 8},
+                4
+        );
+        g.setColor(new java.awt.Color(0x9B5E35));
+        g.fillPolygon(wood);
+        g.setColor(new java.awt.Color(0xD08B52));
+        g.drawLine(7, 23, 21, 10);
+        g.setColor(new java.awt.Color(0x5B3527));
+        g.fillRect(4, 23, 5, 5);
+
+        Polygon headOutline = new Polygon(
+                new int[]{14, 15, 18, 19, 23, 28, 30, 30, 27, 25, 21, 17},
+                new int[]{13, 10, 8, 5, 3, 4, 7, 11, 15, 17, 17, 15},
+                12
+        );
+        g.setColor(new java.awt.Color(0x303746));
+        g.fillPolygon(headOutline);
+        Polygon stone = new Polygon(
+                new int[]{16, 17, 20, 21, 24, 28, 29, 27, 24, 20, 17},
+                new int[]{12, 9, 7, 5, 4, 5, 8, 13, 15, 15, 14},
+                11
+        );
+        g.setColor(new java.awt.Color(0x8792A2));
+        g.fillPolygon(stone);
+        Polygon edge = new Polygon(
+                new int[]{24, 28, 29, 27, 24, 22},
+                new int[]{4, 5, 8, 13, 15, 10},
+                6
+        );
+        g.setColor(new java.awt.Color(0xD4D9E0));
+        g.fillPolygon(edge);
+        g.setColor(new java.awt.Color(0x647083));
+        g.fillPolygon(new Polygon(
+                new int[]{16, 19, 22, 21, 18},
+                new int[]{12, 9, 10, 14, 14},
+                5
+        ));
+        g.dispose();
+        return tile;
     }
 
     private static BufferedImage extractMainAtlasTile(String itemName) throws IOException {
@@ -243,7 +304,6 @@ public final class ItemImage {
         put(map, 2, "Pedang Goblin");
         put(map, 4, "Pedang Baja");
         put(map, 3, "Pedang Naga");
-        put(map, 46, "Kapak Batu", "Kapak Perang");
         put(map, 5, "Belati Karat");
         put(map, 7, "Busur Pendek");
         put(map, 8, "Busur Elf");

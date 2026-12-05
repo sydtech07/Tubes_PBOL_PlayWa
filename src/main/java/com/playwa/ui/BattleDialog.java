@@ -29,7 +29,6 @@ final class BattleDialog extends JDialog {
     private static final Logger LOG = LoggerFactory.getLogger(BattleDialog.class);
     private final BattleSession session;
     private final Services services;
-    private final Theme.Log adventureLog;
     private final Runnable onClose;
     private final Theme.Bar heroHp = new Theme.Bar(Theme.HP), enemyHp = new Theme.Bar(new Color(0xE78B58));
     private final JLabel heroHpText = Theme.label("", Theme.SMALL, Theme.TEXT);
@@ -72,9 +71,9 @@ final class BattleDialog extends JDialog {
             List<String> logs
     ) {}
 
-    BattleDialog(Window owner, BattleSession session, Services services, Theme.Log adventureLog, Runnable onClose) {
+    BattleDialog(Window owner, BattleSession session, Services services, Runnable onClose) {
         super(owner, "Play W.A | Pertarungan", Dialog.ModalityType.APPLICATION_MODAL);
-        this.session = session; this.services = services; this.adventureLog = adventureLog; this.onClose = onClose;
+        this.session = session; this.services = services; this.onClose = onClose;
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         AudioManager.playLoop("/audio/battle.wav");
         setMinimumSize(new Dimension(800, 550));
@@ -281,7 +280,6 @@ final class BattleDialog extends JDialog {
             ActivityResult result = services.game().finishBattle(session);
             session.markPaidOut();
             paidOut = true;
-            List<String> ending = new ArrayList<>(session.getTranscript());
             Map<String, Integer> lootCounts = new LinkedHashMap<>();
             result.getLoot().forEach(it -> lootCounts.merge(it.getName(), 1, Integer::sum));
 
@@ -323,10 +321,13 @@ final class BattleDialog extends JDialog {
             summary.add("Critical " + session.getCriticalHits() + "  •  dodge " + session.getDodges()
                     + "  •  item dipakai " + session.getItemsUsed());
             summary.addAll(displayLogs);
+<<<<<<< HEAD
 
             String header = encounterTitle.getText() + "  •  " + stateLabel(session.getState());
             adventureLog.add(header, ending);
             if (!summary.isEmpty()) adventureLog.add("HASIL", summary);
+=======
+>>>>>>> 66da6d1 (ngantuk 2.0 :v)
             summary.forEach(this::appendLine);
             if (summary.isEmpty()) appendLine("Pertarungan selesai. Tidak ada hadiah yang dibawa pulang.");
 
@@ -409,7 +410,7 @@ final class BattleDialog extends JDialog {
         titleCol.setLayout(new BoxLayout(titleCol, BoxLayout.Y_AXIS));
 
         JLabel tag = Theme.label(
-                (data.isDungeon() ? "LAPORAN DUNGEON  •  " : "LAPORAN PERBURUAN  •  ") + data.encounterName().toUpperCase(Locale.ROOT),
+                (data.isDungeon() ? "HASIL DUNGEON  •  " : "HASIL PERBURUAN  •  ") + data.encounterName().toUpperCase(Locale.ROOT),
                 Theme.sans(Font.BOLD, 12),
                 accent
         );
@@ -430,14 +431,18 @@ final class BattleDialog extends JDialog {
         titleCol.add(subTitle);
 
         Theme.Pill badge = new Theme.Pill(stateLabel(data.state()), accent);
-        topBanner.add(titleCol, BorderLayout.CENTER);
+        JPanel brandedTitle = new JPanel(new BorderLayout(12, 0));
+        brandedTitle.setOpaque(false);
+        brandedTitle.add(new HavenMark(48), BorderLayout.WEST);
+        brandedTitle.add(titleCol, BorderLayout.CENTER);
+        topBanner.add(brandedTitle, BorderLayout.CENTER);
         topBanner.add(badge, BorderLayout.EAST);
 
         // Konten utama: Kiri (Hadiah & Loot), Kanan (Statistik & Catatan)
         JPanel middle = new JPanel(new GridLayout(1, 2, 18, 0));
         middle.setOpaque(false);
 
-        Theme.Card rewardCard = new Theme.Card(new BorderLayout(0, 12), Theme.PANEL, 14).stripe(Theme.GOLD);
+        Theme.Card rewardCard = new Theme.Card(new BorderLayout(0, 12), Theme.PANEL, 14);
         rewardCard.setBorder(new EmptyBorder(16, 18, 16, 18));
         rewardCard.add(Theme.label("HADIAH & LOOT", Theme.sans(Font.BOLD, 13), Theme.GOLD), BorderLayout.NORTH);
 
@@ -463,7 +468,11 @@ final class BattleDialog extends JDialog {
         // Kotak khusus Hadiah Border Baru atau Progres 3x Kemenangan Dungeon
         if (data.unlockedBorder() != null) {
             rewardBody.add(Box.createVerticalStrut(12));
+<<<<<<< HEAD
             Theme.Card borderBanner = new Theme.Card(new BorderLayout(12, 0), new Color(0x282115), 12).stripe(Theme.GOLD);
+=======
+            Theme.Card borderBanner = new Theme.Card(new BorderLayout(12, 0), new Color(0x282115), 12);
+>>>>>>> 66da6d1 (ngantuk 2.0 :v)
             borderBanner.setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createLineBorder(Theme.GOLD, 1),
                     new EmptyBorder(10, 12, 10, 12)
@@ -476,7 +485,11 @@ final class BattleDialog extends JDialog {
             borderTextCol.add(Box.createVerticalStrut(2));
             borderTextCol.add(Theme.label("Border " + data.unlockedBorder().getDisplayName(), Theme.BOLD, Theme.TEXT));
             borderTextCol.add(Box.createVerticalStrut(2));
+<<<<<<< HEAD
             borderTextCol.add(Theme.label("Dapat dipasang di menu Pengaturan Akun", Theme.SMALL, Theme.MUTED));
+=======
+            borderTextCol.add(Theme.label("Dapat dipasang dari profil petualang", Theme.SMALL, Theme.MUTED));
+>>>>>>> 66da6d1 (ngantuk 2.0 :v)
 
             borderBanner.add(borderIcon, BorderLayout.WEST);
             borderBanner.add(borderTextCol, BorderLayout.CENTER);
@@ -485,7 +498,11 @@ final class BattleDialog extends JDialog {
             rewardBody.add(borderBanner);
         } else if (data.isDungeon() && data.state() == BattleSession.State.WON && data.borderProgressText() != null) {
             rewardBody.add(Box.createVerticalStrut(12));
+<<<<<<< HEAD
             Theme.Card progressBanner = new Theme.Card(new BorderLayout(12, 0), Theme.PANEL2, 12).stripe(Theme.STA);
+=======
+            Theme.Card progressBanner = new Theme.Card(new BorderLayout(12, 0), Theme.PANEL2, 12);
+>>>>>>> 66da6d1 (ngantuk 2.0 :v)
             progressBanner.setBorder(new EmptyBorder(8, 12, 8, 12));
             if (data.nextTargetBorder() != null) {
                 progressBanner.add(new JLabel(data.nextTargetBorder().previewIcon(40)), BorderLayout.WEST);
@@ -535,7 +552,7 @@ final class BattleDialog extends JDialog {
         rewardBody.add(lootScroll);
         rewardCard.add(rewardBody, BorderLayout.CENTER);
 
-        Theme.Card statsCard = new Theme.Card(new BorderLayout(0, 12), Theme.PANEL, 14).stripe(accent);
+        Theme.Card statsCard = new Theme.Card(new BorderLayout(0, 12), Theme.PANEL, 14);
         statsCard.setBorder(new EmptyBorder(16, 18, 16, 18));
         statsCard.add(Theme.label("STATISTIK & CATATAN", Theme.sans(Font.BOLD, 13), accent), BorderLayout.NORTH);
 
@@ -559,7 +576,7 @@ final class BattleDialog extends JDialog {
         noteArea.setFont(Theme.SMALL);
         noteArea.setForeground(Theme.TEXT);
         if (data.logs().isEmpty()) {
-            noteArea.setText("Hasil pertarungan telah dicatat ke Jurnal & Laporan.");
+            noteArea.setText("Tidak ada catatan tambahan untuk pertarungan ini.");
         } else {
             noteArea.setText(String.join("\n", data.logs()));
         }

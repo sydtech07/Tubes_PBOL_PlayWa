@@ -38,13 +38,13 @@ public class AuthFrame extends JFrame {
         this.authPanel.setOpaque(false);
         compactSpacing(this.authPanel);
 
-        this.authCard = new Theme.Card(new BorderLayout(), new Color(0x141926), 18).stripe(Theme.GOLD);
+        this.authCard = new Theme.Card(new BorderLayout(), new Color(0x141926), 18);
         this.authCard.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(Theme.LINE),
+                BorderFactory.createLineBorder(new Color(0x6F5A35)),
                 new EmptyBorder(10, 14, 10, 14)
         ));
         this.authCard.add(this.authPanel, BorderLayout.CENTER);
-        this.authCard.setMinimumSize(new Dimension(420, 480));
+        this.authCard.setMinimumSize(new Dimension(460, 500));
 
         leftStage.setOpaque(false);
         leftStage.add(buildHeroStageCard(), BorderLayout.CENTER);
@@ -77,14 +77,14 @@ public class AuthFrame extends JFrame {
             } else if (comp instanceof JTextField field) {
                 Dimension pref = field.getPreferredSize();
                 if (pref.height > 36) {
-                    field.setPreferredSize(new Dimension(pref.width, 34));
-                    field.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
+                    field.setPreferredSize(new Dimension(pref.width, 42));
+                    field.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
                 }
             } else if (comp instanceof AbstractButton btn) {
                 Dimension pref = btn.getPreferredSize();
                 if (pref.height > 40) {
-                    btn.setPreferredSize(new Dimension(pref.width, 36));
-                    btn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+                    btn.setPreferredSize(new Dimension(pref.width, 44));
+                    btn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
                 }
             }
             if (comp instanceof Container child) {
@@ -98,36 +98,40 @@ public class AuthFrame extends JFrame {
         banner.setOpaque(false);
         banner.setBorder(new EmptyBorder(0, 4, 10, 4));
 
+        JPanel brand = new JPanel(new BorderLayout(12, 0));
+        brand.setOpaque(false);
+        brand.add(new HavenMark(48), BorderLayout.WEST);
         JPanel brandBox = new JPanel();
         brandBox.setOpaque(false);
         brandBox.setLayout(new BoxLayout(brandBox, BoxLayout.Y_AXIS));
 
-        JLabel title = Theme.label("PLAY W.A", Theme.serif(Font.BOLD, 30), Theme.GOLD);
+        JLabel title = Theme.label("PLAY W.A", Theme.serif(Font.BOLD, 32), Theme.GOLD);
         JLabel subtitle = Theme.label(
-                "WORLD ADVENTURE  •  GERBANG HAVEN FRONTIER",
+                "WORLD ADVENTURE  •  HAVEN FRONTIER",
                 Theme.sans(Font.BOLD, 12),
                 Theme.MUTED
         );
         brandBox.add(title);
         brandBox.add(Box.createVerticalStrut(2));
         brandBox.add(subtitle);
+        brand.add(brandBox, BorderLayout.CENTER);
 
         Theme.Pill statusPill = new Theme.Pill("LOBBY UTAMA", Theme.GOLD);
 
-        banner.add(brandBox, BorderLayout.WEST);
+        banner.add(brand, BorderLayout.WEST);
         banner.add(statusPill, BorderLayout.EAST);
         return banner;
     }
 
     private JPanel buildHeroStageCard() {
-        Theme.Card stageCard = new Theme.Card(new BorderLayout(0, 8), new Color(0x141926), 18).stripe(Theme.GOLD);
+        Theme.Card stageCard = new Theme.Card(new BorderLayout(0, 8), new Color(0x141926), 18);
         stageCard.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(Theme.LINE),
                 new EmptyBorder(16, 20, 14, 20)
         ));
 
         JLabel tag = Theme.label("PETUALANGAN MENANTIMU", Theme.sans(Font.BOLD, 12), Theme.GOLD);
-        JLabel headline = Theme.label("Jelajahi Dungeon & Taklukkan Monster", Theme.serif(Font.BOLD, 24), Theme.TEXT);
+        JLabel headline = Theme.label("Jelajahi Dungeon & Taklukkan Monster", Theme.serif(Font.BOLD, 26), Theme.TEXT);
         JLabel caption = Theme.label(
                 "Masuk ke akun petualangmu atau buat karakter baru untuk berburu, meracik perlengkapan, dan menaklukkan lantai dungeon.",
                 Theme.BODY,
@@ -164,14 +168,14 @@ public class AuthFrame extends JFrame {
 
         strip.add(miniHighlight("DUNGEON", "Lantai & Boss", Theme.GOLD));
         strip.add(miniHighlight("CRAFTING", "Senjata & Item", Theme.STA));
-        strip.add(miniHighlight("JURNAL", "Rekam Jejak", Theme.SUCCESS));
+        strip.add(miniHighlight("PROFIL", "Avatar & Border", Theme.SUCCESS));
         return strip;
     }
 
     private JPanel miniHighlight(String title, String desc, Color accent) {
-        Theme.Card card = new Theme.Card(new BorderLayout(0, 4), new Color(0x171D2C), 12).stripe(accent);
+        Theme.Card card = new Theme.Card(new BorderLayout(0, 4), new Color(0x171D2C), 12);
         card.setBorder(new EmptyBorder(10, 12, 10, 12));
-        card.add(Theme.label(title, Theme.sans(Font.BOLD, 11), accent), BorderLayout.NORTH);
+        card.add(Theme.label(title, Theme.sans(Font.BOLD, 12), accent), BorderLayout.NORTH);
         card.add(Theme.label(desc, Theme.SMALL, Theme.TEXT), BorderLayout.CENTER);
         return card;
     }

@@ -22,7 +22,7 @@ final class MusicSettingsDialog extends JDialog {
                 new BorderLayout(0, 18),
                 Theme.PANEL2,
                 14
-        ).stripe(Theme.GOLD);
+        );
 
         JLabel heading = Theme.label(
                 "PENGATURAN MUSIK",

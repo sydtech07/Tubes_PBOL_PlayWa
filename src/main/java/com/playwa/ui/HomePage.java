@@ -7,14 +7,15 @@ import com.playwa.model.ProfileBorder;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.Path2D;
 
-/** Beranda: status karakter, equipment, aksi cepat, dan catatan petualangan. */
+/** Beranda: status karakter, perlengkapan, aksi cepat, dan panggung outpost. */
 class HomePage extends JPanel implements Page {
     private static final String REST_DESC = "Pulihkan stamina dan HP";
     private static final Color DEF_BLUE = new Color(0x6EA8FF);
 
     private final MainFrame m;
-    private final Theme.Log log;
     private final JLabel avatar = new JLabel();
     private final JLabel mcCompanion = new JLabel();
     private final JLabel name = Theme.label("", Theme.serif(Font.BOLD, 30), Theme.TEXT);
@@ -26,16 +27,17 @@ class HomePage extends JPanel implements Page {
     private final Theme.Btn restBtn;
 
     private boolean restingActive;
-    private Timer wakeTimer;
 
-    HomePage(MainFrame m, Theme.Log log) {
+    HomePage(MainFrame m) {
         super(new BorderLayout(18, 0));
         this.m = m;
-        this.log = log;
         setOpaque(false);
         restBtn = action("Rest", REST_DESC, Theme.BLUE, e -> {
-            m.rest(log);
-            triggerRestSnore();
+            if (m.rest()) triggerRestSnore();
+            else {
+                restingActive = false;
+                CharacterImage.setAnimatedPose(mcCompanion, CharacterImage.Pose.IDLE);
+            }
         });
 
         JPanel left = new JPanel(new BorderLayout(0, 16)); left.setOpaque(false);
@@ -44,7 +46,7 @@ class HomePage extends JPanel implements Page {
         JPanel right = new JPanel(new BorderLayout(0, 14)); right.setOpaque(false);
         right.setPreferredSize(new Dimension(430, 0));
         right.add(actions(), BorderLayout.NORTH);
-        right.add(logWithMc(), BorderLayout.CENTER);
+        right.add(campStage(), BorderLayout.CENTER);
 
         JScrollPane leftScroll = Theme.scroll(left);
         leftScroll.setBorder(null);
@@ -59,19 +61,8 @@ class HomePage extends JPanel implements Page {
 
     private void triggerRestSnore() {
         restingActive = true;
-        CharacterImage.attachAnimated(mcCompanion, CharacterImage.Pose.REST, 106, 144);
+        CharacterImage.attachAnimated(mcCompanion, CharacterImage.Pose.REST, 145, 194);
         CharacterImage.setAnimatedPose(mcCompanion, CharacterImage.Pose.REST);
-
-        if (wakeTimer != null && wakeTimer.isRunning()) {
-            wakeTimer.stop();
-        }
-        wakeTimer = new Timer(4500, ev -> {
-            restingActive = false;
-            CharacterImage.setAnimatedPose(mcCompanion, CharacterImage.Pose.IDLE);
-            ((Timer) ev.getSource()).stop();
-        });
-        wakeTimer.setRepeats(false);
-        wakeTimer.start();
     }
 
     private static JLabel stat() { return Theme.label(" ", Theme.BIG, Theme.TEXT); }
@@ -111,9 +102,14 @@ class HomePage extends JPanel implements Page {
     }
 
     private Theme.Card statCard(String title, JLabel value, Color accent) {
-        Theme.Card c = new Theme.Card(new BorderLayout(0, 6), Theme.PANEL2, 14).stripe(accent);
-        value.setForeground(accent == Theme.GOLD ? Theme.GOLD : Theme.TEXT);
-        c.add(Theme.label(title, Theme.SMALL, Theme.MUTED), BorderLayout.NORTH); c.add(value, BorderLayout.CENTER);
+        Theme.Card c = new Theme.Card(new BorderLayout(0, 7), Theme.PANEL2, 12);
+        JPanel badge = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        badge.setOpaque(false);
+        badge.add(new Theme.Pill(title, accent));
+        value.setForeground(accent);
+        value.setHorizontalAlignment(SwingConstants.CENTER);
+        c.add(badge, BorderLayout.NORTH);
+        c.add(value, BorderLayout.CENTER);
         return c;
     }
 
@@ -161,7 +157,6 @@ class HomePage extends JPanel implements Page {
         }
         Item it = m.services().items().findByName(itemName).orElse(null);
         Color col = it == null ? Theme.TEXT : Theme.rarity(it.getRarity());
-        c.stripe(col);
         JPanel top = new JPanel(new BorderLayout()); top.setOpaque(false);
         top.add(cap, BorderLayout.WEST);
         if (it != null) top.add(Theme.label(it.getRarity().getLabel(), Theme.SMALL, col), BorderLayout.EAST);
@@ -189,7 +184,7 @@ class HomePage extends JPanel implements Page {
 
     private JPanel actions() {
         Theme.Card card = new Theme.Card(new BorderLayout(0, 10), Theme.PANEL, 14);
-        card.setPreferredSize(new Dimension(430, 315));
+        card.setPreferredSize(new Dimension(430, 292));
         JPanel heading = new JPanel(); heading.setOpaque(false); heading.setLayout(new BoxLayout(heading, BoxLayout.Y_AXIS));
         heading.add(Theme.label("PAPAN PETUALANGAN", Theme.H2, Theme.TEXT));
         heading.add(Box.createVerticalStrut(3));
@@ -199,7 +194,7 @@ class HomePage extends JPanel implements Page {
             restingActive = false;
             CharacterImage.attachAnimated(mcCompanion, CharacterImage.Pose.WALK, 106, 144);
             CharacterImage.setAnimatedPose(mcCompanion, CharacterImage.Pose.WALK);
-            m.run(new Adventure(), log);
+            m.run(new Adventure());
             Timer walkDone = new Timer(2500, ev -> {
                 CharacterImage.setAnimatedPose(mcCompanion, CharacterImage.Pose.IDLE);
                 ((Timer) ev.getSource()).stop();
@@ -209,34 +204,90 @@ class HomePage extends JPanel implements Page {
         }));
         list.add(action("Berburu", "Hadapi monster untuk EXP dan loot", Theme.RED, e -> {
             restingActive = false;
-            m.startHunt(log);
+            m.startHunt();
         }));
         list.add(restBtn);
         card.add(heading, BorderLayout.NORTH); card.add(list, BorderLayout.CENTER);
         return card;
     }
 
-    private JPanel logWithMc() {
-        JPanel box = new JPanel(new BorderLayout(10, 0));
-        box.setOpaque(false);
-
-        Theme.Card mcCard = new Theme.Card(new BorderLayout(0, 4), Theme.PANEL2, 14).stripe(Theme.GOLD);
-        mcCard.setPreferredSize(new Dimension(132, 0));
-        JLabel cap = Theme.label("MC", Theme.sans(Font.BOLD, 11), Theme.GOLD);
-        cap.setHorizontalAlignment(SwingConstants.CENTER);
+    private JPanel campStage() {
+        Theme.Card card = new Theme.Card(new BorderLayout(0, 8), Theme.PANEL2, 10);
+        JPanel header = new JPanel(new BorderLayout(8, 0));
+        header.setOpaque(false);
+        header.add(Theme.label("KEMAH HAVEN", Theme.sans(Font.BOLD, 11), Theme.GOLD), BorderLayout.WEST);
+        header.add(new Theme.Pill("SAFE OUTPOST", Theme.STA), BorderLayout.EAST);
         CharacterImage.attachAnimated(
                 mcCompanion,
                 restingActive ? CharacterImage.Pose.REST : CharacterImage.Pose.IDLE,
-                106,
-                144
+                145,
+                194
         );
         mcCompanion.setHorizontalAlignment(SwingConstants.CENTER);
-        mcCard.add(cap, BorderLayout.NORTH);
-        mcCard.add(mcCompanion, BorderLayout.CENTER);
+        mcCompanion.setVerticalAlignment(SwingConstants.BOTTOM);
+        CampBackdrop scene = new CampBackdrop();
+        scene.add(mcCompanion, BorderLayout.CENTER);
+        card.add(header, BorderLayout.NORTH);
+        card.add(scene, BorderLayout.CENTER);
+        return card;
+    }
 
-        box.add(mcCard, BorderLayout.WEST);
-        box.add(log, BorderLayout.CENTER);
-        return box;
+    private static final class CampBackdrop extends JPanel {
+        CampBackdrop() {
+            super(new BorderLayout());
+            setOpaque(false);
+            setPreferredSize(new Dimension(420, 200));
+            setMinimumSize(new Dimension(0, 180));
+        }
+
+        @Override protected void paintComponent(Graphics graphics) {
+            super.paintComponent(graphics);
+            Graphics2D g = (Graphics2D) graphics.create();
+            Theme.smooth(g);
+            int w = getWidth(), h = getHeight();
+            g.setPaint(new GradientPaint(0, 0, new Color(0x283146), 0, h, new Color(0x15212A)));
+            g.fillRoundRect(0, 0, w, h, 15, 15);
+            g.setColor(new Color(248, 218, 157, 85));
+            g.fill(new Ellipse2D.Double(w * .74, h * .12, 34, 34));
+            g.setColor(new Color(248, 218, 157, 26));
+            g.fill(new Ellipse2D.Double(w * .69, h * .07, 54, 54));
+
+            int ridge = (int) (h * .66);
+            g.setColor(new Color(0x354054));
+            g.fillPolygon(new int[]{0, (int) (w * .18), (int) (w * .36), (int) (w * .58), w},
+                    new int[]{ridge + 12, ridge - 28, ridge + 10, ridge - 38, ridge + 8}, 5);
+            g.setColor(new Color(0x1B292D));
+            g.fillRect(0, ridge + 5, w, h - ridge);
+
+            Path2D path = new Path2D.Double();
+            path.moveTo(w * .18, h);
+            path.curveTo(w * .28, h * .84, w * .73, h * .82, w * .48, h * .68);
+            g.setColor(new Color(0x9A, 0x80, 0x60, 110));
+            g.setStroke(new BasicStroke(18, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.draw(path);
+
+            drawTree(g, 8, ridge + 12, 55);
+            drawTree(g, w - 56, ridge + 10, 64);
+            drawTree(g, (int) (w * .15), ridge + 24, 38);
+
+            g.setColor(new Color(0xD99451));
+            g.fillOval(w - 66, h - 48, 17, 17);
+            g.setColor(new Color(0xFFD77E));
+            g.fillOval(w - 62, h - 45, 9, 9);
+            g.dispose();
+        }
+
+        private void drawTree(Graphics2D g, int x, int y, int size) {
+            g.setColor(new Color(0x121A1F));
+            g.fillRect(x + size / 2 - 2, y - size / 5, 4, size / 4);
+            g.setColor(new Color(0x172326));
+            for (int layer = 0; layer < 3; layer++) {
+                int width = size - layer * size / 4;
+                int top = y - size + layer * size / 4;
+                g.fillPolygon(new int[]{x + size / 2, x + (size - width) / 2, x + (size + width) / 2},
+                        new int[]{top, top + size / 3, top + size / 3}, 3);
+            }
+        }
     }
 
     private static String html(String title, String desc) {
@@ -253,7 +304,7 @@ class HomePage extends JPanel implements Page {
         b.setIcon(Theme.icon(glyph, Theme.GOLD, 19));
         b.setIconTextGap(12);
         b.setHorizontalAlignment(SwingConstants.LEFT); b.setBorder(new EmptyBorder(9, 15, 9, 15));
-        b.setPreferredSize(new Dimension(330, 72));
+        b.setPreferredSize(new Dimension(330, 66));
         b.addActionListener(l);
         return b;
     }
@@ -270,11 +321,15 @@ class HomePage extends JPanel implements Page {
     @Override public void refresh() {
         Player p = m.player();
         avatar.setIcon(ProfileBorder.decorateAvatar(CharacterImage.avatar(64), p.getEquippedBorder(), 64));
+<<<<<<< HEAD
         CharacterImage.attachAnimated(
+=======
+        restingActive = m.isResting();        CharacterImage.attachAnimated(
+>>>>>>> 66da6d1 (ngantuk 2.0 :v)
                 mcCompanion,
                 restingActive ? CharacterImage.Pose.REST : CharacterImage.Pose.IDLE,
-                106,
-                144
+                145,
+                194
         );
         name.setText(p.getName()); attack.setText("" + p.getTotalAttack()); defense.setText("" + p.getTotalDefense());
         level.setText("" + p.getLevel()); gold.setText("" + p.getGold());

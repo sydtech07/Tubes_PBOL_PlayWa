@@ -43,7 +43,20 @@ public class ItemBrowser extends JPanel implements Page {
             new GridLayout(0, 3, 14, 14)
     );
 
-    private final JTextField search = new JTextField();
+    private final JTextField search = new JTextField() {
+        @Override protected void paintComponent(Graphics graphics) {
+            super.paintComponent(graphics);
+            if (getDocument().getLength() > 0 || hasFocus()) return;
+            Graphics2D g = (Graphics2D) graphics.create();
+            Theme.smooth(g);
+            g.setFont(getFont());
+            g.setColor(Theme.MUTED);
+            FontMetrics metrics = g.getFontMetrics();
+            int y = (getHeight() - metrics.getHeight()) / 2 + metrics.getAscent();
+            g.drawString("Cari nama item...", 2, y);
+            g.dispose();
+        }
+    };
 
     private final List<Theme.Btn> tabs = new ArrayList<>();
 
@@ -108,11 +121,8 @@ public class ItemBrowser extends JPanel implements Page {
         titleArea.add(titleText, BorderLayout.WEST);
         titleArea.add(countLabel, BorderLayout.EAST);
 
-        JPanel controls = new JPanel();
+        JPanel controls = new JPanel(new BorderLayout(14, 0));
         controls.setOpaque(false);
-        controls.setLayout(
-                new BoxLayout(controls, BoxLayout.Y_AXIS)
-        );
 
         JPanel tabRow = new JPanel(
                 new FlowLayout(FlowLayout.LEFT, 7, 0)
@@ -126,7 +136,7 @@ public class ItemBrowser extends JPanel implements Page {
                     Theme.PANEL2
             );
 
-            button.setFont(Theme.SMALL);
+            button.setFont(Theme.sans(Font.BOLD, 14));
             button.setBorder(
                     new EmptyBorder(8, 14, 8, 14)
             );
@@ -144,16 +154,11 @@ public class ItemBrowser extends JPanel implements Page {
             tabRow.add(button);
         }
 
-        Theme.style(search);
-
-        search.setPreferredSize(
-                new Dimension(280, 42)
-        );
-
-        search.setMaximumSize(
-                new Dimension(280, 42)
-        );
-
+        search.setFont(Theme.BODY);
+        search.setForeground(Theme.TEXT);
+        search.setCaretColor(Theme.GOLD);
+        search.setOpaque(false);
+        search.setBorder(new EmptyBorder(0, 0, 0, 0));
         search.setToolTipText("Cari nama item");
 
         search.getDocument().addDocumentListener(
@@ -182,16 +187,20 @@ public class ItemBrowser extends JPanel implements Page {
                 }
         );
 
-        JPanel searchRow = new JPanel(
-                new FlowLayout(FlowLayout.RIGHT, 0, 0)
-        );
+        JPanel searchShell = new JPanel(new BorderLayout(10, 0));
+        searchShell.setOpaque(true);
+        searchShell.setBackground(Theme.PANEL2);
+        searchShell.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Theme.LINE),
+                new EmptyBorder(0, 12, 0, 12)
+        ));
+        searchShell.setPreferredSize(new Dimension(272, 42));
+        searchShell.setMinimumSize(new Dimension(224, 42));
+        searchShell.add(new JLabel(new SearchGlyph()), BorderLayout.WEST);
+        searchShell.add(search, BorderLayout.CENTER);
 
-        searchRow.setOpaque(false);
-        searchRow.add(search);
-
-        controls.add(tabRow);
-        controls.add(Box.createVerticalStrut(10));
-        controls.add(searchRow);
+        controls.add(tabRow, BorderLayout.CENTER);
+        controls.add(searchShell, BorderLayout.EAST);
 
         header.add(titleArea, BorderLayout.NORTH);
         header.add(controls, BorderLayout.CENTER);
@@ -328,13 +337,13 @@ public class ItemBrowser extends JPanel implements Page {
                 : Theme.GOLD;
 
         Theme.Card card = new Theme.Card(
-                new BorderLayout(0, 12),
+                new BorderLayout(22, 12),
                 Theme.PANEL2,
                 15
-        ).stripe(accent);
+        );
 
         card.setPreferredSize(
-                new Dimension(240, 188)
+                new Dimension(280, 200)
         );
 
         JPanel header = new JPanel(
@@ -345,7 +354,7 @@ public class ItemBrowser extends JPanel implements Page {
 
         JLabel name = Theme.label(
                 safe(entry.name()),
-                Theme.BOLD,
+                Theme.serif(Font.BOLD, 17),
                 accent
         );
 
@@ -370,12 +379,14 @@ public class ItemBrowser extends JPanel implements Page {
         description.setWrapStyleWord(true);
         description.setOpaque(false);
         description.setBorder(null);
+        description.setMargin(new Insets(2, 0, 0, 0));
         description.setFont(Theme.SMALL);
         description.setForeground(Theme.MUTED);
         description.setRows(3);
 
         JPanel details = new JPanel();
         details.setOpaque(false);
+        details.setBorder(new EmptyBorder(2, 0, 0, 2));
 
         details.setLayout(
                 new BoxLayout(details, BoxLayout.Y_AXIS)
@@ -385,14 +396,13 @@ public class ItemBrowser extends JPanel implements Page {
         details.add(Box.createVerticalStrut(9));
         details.add(description);
 
-        // Ikon yang sama dipakai oleh Inventory, Pasar, dan Crafting.
-        JLabel itemImage = new JLabel(ItemImage.icon(entry.name(), 68));
+        // Ikon punya bidang tetap agar sprite tidak tampak melayang di kartu.
+        Theme.Card imageFrame = new Theme.Card(new BorderLayout(), Theme.PANEL, 5);
+        imageFrame.setPreferredSize(new Dimension(82, 82));
+        imageFrame.setMinimumSize(new Dimension(82, 82));
+        JLabel itemImage = new JLabel(ItemImage.icon(entry.name(), 68), SwingConstants.CENTER);
         itemImage.setOpaque(false);
-        itemImage.setPreferredSize(new Dimension(78, 78));
-        itemImage.setMinimumSize(new Dimension(78, 78));
-        itemImage.setHorizontalAlignment(SwingConstants.CENTER);
-        itemImage.setVerticalAlignment(SwingConstants.CENTER);
-        itemImage.setBorder(new EmptyBorder(0, 0, 0, 10));
+        imageFrame.add(itemImage, BorderLayout.CENTER);
 
         JPanel footer = new JPanel(
                 new BorderLayout(8, 0)
@@ -433,11 +443,26 @@ public class ItemBrowser extends JPanel implements Page {
             );
         }
 
-        card.add(itemImage, BorderLayout.WEST);
+        card.add(imageFrame, BorderLayout.WEST);
         card.add(details, BorderLayout.CENTER);
         card.add(footer, BorderLayout.SOUTH);
 
         return card;
+    }
+
+    private static final class SearchGlyph implements Icon {
+        @Override public int getIconWidth() { return 18; }
+        @Override public int getIconHeight() { return 18; }
+
+        @Override public void paintIcon(Component component, Graphics graphics, int x, int y) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            Theme.smooth(g);
+            g.setColor(Theme.MUTED);
+            g.setStroke(new BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.drawOval(x + 2, y + 2, 10, 10);
+            g.drawLine(x + 11, y + 11, x + 16, y + 16);
+            g.dispose();
+        }
     }
 
     private JPanel createEmptyState() {

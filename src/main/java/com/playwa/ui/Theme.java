@@ -62,11 +62,11 @@ public final class Theme {
     private static final Set<String> INSTALLED = new HashSet<>(Arrays.asList(
             GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()));
     public static final String SERIF = pick(Font.SERIF, "Georgia", "Palatino Linotype", "Book Antiqua", "Cambria");
-    public static final String SANS = pick(Font.SANS_SERIF, "Segoe UI", "Inter", "Helvetica Neue", "Roboto", "Arial");
+    public static final String SANS = pick(Font.SANS_SERIF, "Inter", "Segoe UI Variable", "Segoe UI", "Roboto", "Arial");
 
-    public static final Font TITLE = new Font(SERIF, Font.BOLD, 30), H2 = new Font(SERIF, Font.BOLD, 20),
-            BODY = new Font(SANS, Font.PLAIN, 15), BOLD = new Font(SANS, Font.BOLD, 15),
-            SMALL = new Font(SANS, Font.PLAIN, 14), BIG = new Font(SANS, Font.BOLD, 24);
+    public static final Font TITLE = new Font(SERIF, Font.BOLD, 32), H2 = new Font(SERIF, Font.BOLD, 22),
+            BODY = new Font(SANS, Font.PLAIN, 16), BOLD = new Font(SANS, Font.BOLD, 16),
+            SMALL = new Font(SANS, Font.PLAIN, 15), BIG = new Font(SANS, Font.BOLD, 26);
 
     /** Font judul dengan ukuran bebas (dipakai logo dan lambang). */
     public static Font serif(int style, int size) { return new Font(SERIF, style, size); }
@@ -621,7 +621,7 @@ public final class Theme {
             g2.fillRoundRect(0, 0, getWidth(), getHeight(), getHeight(), getHeight());
             g2.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 140));
             g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, getHeight(), getHeight());
-            g2.setFont(SMALL.deriveFont(Font.BOLD, 13f)); g2.setColor(color);
+            g2.setFont(SMALL.deriveFont(Font.BOLD, 14f)); g2.setColor(color);
             FontMetrics fm = g2.getFontMetrics();
             g2.drawString(text, (getWidth() - fm.stringWidth(text)) / 2, (getHeight() + fm.getAscent() - fm.getDescent()) / 2);
             g2.dispose();

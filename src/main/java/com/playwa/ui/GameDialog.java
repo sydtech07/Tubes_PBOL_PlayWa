@@ -36,7 +36,7 @@ final class GameDialog extends JDialog {
                 new BorderLayout(0, 14),
                 Theme.PANEL2,
                 16
-        ).stripe(accent);
+        );
 
         JPanel header = new JPanel(new BorderLayout(0, 8));
         header.setOpaque(false);
@@ -52,9 +52,7 @@ final class GameDialog extends JDialog {
         JPanel titleRow = new JPanel(new BorderLayout(10, 0));
         titleRow.setOpaque(false);
 
-        JLabel avatarBadge = new JLabel(CharacterImage.avatar(32));
-        avatarBadge.setPreferredSize(new Dimension(32, 32));
-        titleRow.add(avatarBadge, BorderLayout.WEST);
+        titleRow.add(new HavenMark(34), BorderLayout.WEST);
 
         JLabel heading = Theme.label(
                 title.toUpperCase(),

@@ -6,7 +6,6 @@ import com.playwa.service.SessionManager;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.awt.geom.Path2D;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -26,6 +25,7 @@ class AuthPanel extends JPanel {
     private final JPasswordField pass = new JPasswordField();
     private final JPasswordField confirmPass = new JPasswordField();
 
+    private final JLabel authTitle = Theme.label("", Theme.serif(Font.BOLD, 32), Theme.TEXT);
     private final JLabel subtitle =
             Theme.label("", Theme.BODY, Theme.MUTED);
 
@@ -55,13 +55,7 @@ class AuthPanel extends JPanel {
         this.s = s;
         this.onSuccess = onSuccess;
 
-        JLabel title = Theme.label(
-                "PLAY W.A",
-                Theme.TITLE,
-                Theme.TEXT
-        );
-
-        for (JLabel label : new JLabel[]{title, subtitle, error}) {
+        for (JLabel label : new JLabel[]{authTitle, subtitle, error}) {
             label.setHorizontalAlignment(SwingConstants.CENTER);
         }
 
@@ -69,17 +63,17 @@ class AuthPanel extends JPanel {
                 user, hero, pass, confirmPass
         }) {
             Theme.style(field);
-            field.setPreferredSize(new Dimension(300, 40));
+            field.setPreferredSize(new Dimension(320, 44));
             field.addActionListener(e -> submit());
         }
 
-        submit.setPreferredSize(new Dimension(300, 44));
+        submit.setPreferredSize(new Dimension(320, 48));
 
         toggle.setForeground(Theme.GOLD);
         toggle.setFont(Theme.SMALL);
 
-        put(new Emblem(), 0, GridBagConstraints.NONE);
-        put(title, 10, GridBagConstraints.HORIZONTAL);
+        put(new HavenMark(68), 0, GridBagConstraints.NONE);
+        put(authTitle, 8, GridBagConstraints.HORIZONTAL);
         put(subtitle, 2, GridBagConstraints.HORIZONTAL);
 
         put(
@@ -108,8 +102,8 @@ class AuthPanel extends JPanel {
         put(submit, 6, GridBagConstraints.HORIZONTAL);
         put(toggle, 10, GridBagConstraints.HORIZONTAL);
 
-        card.setBorder(new EmptyBorder(30, 42, 30, 42));
-        card.setPreferredSize(new Dimension(440, 640));
+        card.setBorder(new EmptyBorder(28, 38, 28, 38));
+        card.setPreferredSize(new Dimension(470, 640));
         add(card);
 
         submit.addActionListener(e -> submit());
@@ -136,10 +130,11 @@ class AuthPanel extends JPanel {
     }
 
     private void apply() {
+        authTitle.setText(registerMode ? "Buat Akun Petualang" : "Selamat Datang");
         subtitle.setText(
                 registerMode
-                        ? "Buat petualang barumu"
-                        : "Masuk ke dunia Haven"
+                        ? "Ciptakan karakter dan mulai kisahmu"
+                        : "Masuk untuk melanjutkan petualanganmu"
         );
 
         submit.setText(
@@ -229,6 +224,7 @@ class AuthPanel extends JPanel {
         g2.dispose();
     }
 
+<<<<<<< HEAD
     /**
      - Lambang perisai emas.
      */
@@ -289,3 +285,6 @@ class AuthPanel extends JPanel {
         }
     }
 }
+=======
+}
+>>>>>>> 66da6d1 (ngantuk 2.0 :v)
