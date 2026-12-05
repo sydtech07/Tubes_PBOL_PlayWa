@@ -53,6 +53,7 @@ class HomePage extends JPanel implements Page {
         leftScroll.getVerticalScrollBar().setUnitIncrement(22);
 
         add(leftScroll, BorderLayout.CENTER); add(right, BorderLayout.EAST);
+        SmoothScroll.apply(leftScroll);
     }
 
     private void triggerRestSnore() {

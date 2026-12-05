@@ -9,10 +9,12 @@ import com.playwa.model.Item;
 import com.playwa.model.Player;
 import com.playwa.model.Usable;
 import com.playwa.service.Crafting;
+import com.playwa.service.DailyWeeksService;
 import com.playwa.ui.ItemBrowser.Entry;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.awt.image.BufferedImage;
 import java.util.*;
 import java.util.List;
 
@@ -20,8 +22,10 @@ import java.util.List;
 public class MainFrame extends JFrame implements AccountPage.Host {
     private final Services s;
     private Player player;
+    private final DailyWeeksService dailyWeeksService = new DailyWeeksService();
     private final CardLayout cards = new CardLayout();
-    private final JPanel pages = new JPanel(cards);
+    private final PageTransitionPanel pages = new PageTransitionPanel(cards);
+    private String currentPageKey = null;
     private final Map<String, Page> map = new LinkedHashMap<>();
     private final Map<String, Theme.Btn> nav = new LinkedHashMap<>();
     private final Theme.Bar hp = new Theme.Bar(Theme.HP), sta = new Theme.Bar(Theme.STA);
@@ -65,6 +69,13 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         addPage("Akun", Theme.label("Pengaturan Akun", Theme.TITLE, Theme.TEXT), new AccountPage(this));
         reload(); show("Home");
         AudioManager.playLoop("/audio/lobby.wav");
+
+        SwingUtilities.invokeLater(this::openDailyWeeksDialog);
+    }
+
+    /** Membuka pop-up hadiah login harian (Daily Weeks). */
+    public void openDailyWeeksDialog() {
+        new DailyWeeksDialog(this, player, s, dailyWeeksService, this::reload).setVisible(true);
     }
 
     /** Kembali ke layar login (dipakai Logout dan setelah akun dihapus). */
@@ -96,6 +107,8 @@ public class MainFrame extends JFrame implements AccountPage.Host {
 
         wrap.add(title, BorderLayout.NORTH);
         wrap.add(page, BorderLayout.CENTER);
+
+        SmoothScroll.applyRecursively(wrap);
 
         pages.add(wrap, key);
         map.put(key, page);
@@ -153,6 +166,16 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         goldPanel.add(Theme.label("GOLD", Theme.sans(Font.BOLD, 12), Theme.MUTED));
         goldPanel.add(goldText);
         stats.add(goldPanel);
+
+        Theme.Btn dailyWeeksButton = new Theme.Btn("", Theme.PANEL2);
+        dailyWeeksButton.setIcon(new CalendarIcon(Theme.GOLD, 21));
+        dailyWeeksButton.setPreferredSize(new Dimension(46, 42));
+        dailyWeeksButton.setMinimumSize(new Dimension(46, 42));
+        dailyWeeksButton.setMaximumSize(new Dimension(46, 42));
+        dailyWeeksButton.setToolTipText("Daily Weeks");
+        dailyWeeksButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        dailyWeeksButton.addActionListener(e -> openDailyWeeksDialog());
+        stats.add(dailyWeeksButton);
 
         Theme.Btn settingsButton = new Theme.Btn("", Theme.PANEL2);
         settingsButton.setIcon(new GearIcon(Theme.GOLD, 22));
@@ -298,6 +321,7 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         navScroll.getViewport().setOpaque(false);
         navScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         navScroll.getVerticalScrollBar().setUnitIncrement(18);
+        SmoothScroll.apply(navScroll);
         menu.add(menuTitle, BorderLayout.NORTH);
         menu.add(navScroll, BorderLayout.CENTER);
 
@@ -366,26 +390,35 @@ public class MainFrame extends JFrame implements AccountPage.Host {
     private List<Entry> buyEntries() {
         List<Entry> out = new ArrayList<>();
         for (Item it : s.shop().catalog()) {
-            out.add(new Entry(it.getName(), it.getCategory(), info(it), Theme.rarity(it.getRarity()), "", it.getPrice() + " gold", "Beli",
-                    true, () -> {
-                Integer quantity = GameDialog.promptQuantity(this, "Beli " + it.getName(), "Jumlah beli");
-                if (quantity == null) return;
+            out.add(new Entry(
+                    it.getName(),
+                    it.getCategory(),
+                    info(it),
+                    Theme.rarity(it.getRarity()),
+                    "",
+                    it.getPrice() + " gold",
+                    "Beli",
+                    true,
+                    () -> {
+                        Integer quantity = GameDialog.promptQuantity(this, "Beli " + it.getName(), "Jumlah beli");
+                        if (quantity == null) return;
 
-                long totalCost = (long) it.getPrice() * quantity;
-                if (player.getGold() < totalCost) {
-                    GameDialog.alert(
-                            this,
-                            "Gold Tidak Mencukupi",
-                            "Gold kamu (" + player.getGold() + " gold) tidak cukup untuk membeli "
-                                    + quantity + "x " + it.getName() + " seharga " + totalCost + " gold.",
-                            Theme.HP
-                    );
-                    return;
-                }
+                        long totalCost = (long) it.getPrice() * quantity;
+                        if (player.getGold() < totalCost) {
+                            GameDialog.alert(
+                                    this,
+                                    "Gold Tidak Mencukupi",
+                                    "Gold kamu (" + player.getGold() + " gold) tidak cukup untuk membeli "
+                                            + quantity + "x " + it.getName() + " seharga " + totalCost + " gold.",
+                                    Theme.HP
+                            );
+                            return;
+                        }
 
-                toast(s.shop().buyItem(player, it.getName(), quantity));
-                reload();
-            }));
+                        toast(s.shop().buyItem(player, it.getName(), quantity));
+                        reload();
+                    }
+            ));
         }
         return out;
     }
@@ -544,6 +577,7 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         expBar.set(player.getExp(), player.expToNextLevel()); expText.setText("EXP " + player.getExp() + " / " + player.expToNextLevel());
         welcome.setText("HAVEN OUTPOST");
         map.values().forEach(Page::refresh);
+        SmoothScroll.applyRecursively(pages);
     }
 
     private void show(String key) {
@@ -554,7 +588,15 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         if (!map.containsKey(key)) {
             return;
         }
+
+        boolean animate = currentPageKey != null && !currentPageKey.equals(key);
+        if (animate) {
+            pages.captureBeforeSwitch();
+        }
+
         cards.show(pages, key);
+        currentPageKey = key;
+
         nav.forEach((name, button) -> {
             boolean active = name.equals(key);
             button.setSelected(active);
@@ -562,7 +604,130 @@ public class MainFrame extends JFrame implements AccountPage.Host {
             button.setForeground(active ? Theme.GOLD : Theme.TEXT);
             button.setIcon(Theme.icon(navIcon(name), active ? Theme.GOLD : Theme.MUTED, 17));
         });
+
         map.get(key).refresh();
+        SmoothScroll.applyRecursively(pages);
+
+        if (animate) {
+            pages.playTransition();
+        }
+    }
+
+    /** Panel dengan CardLayout yang menampilkan transisi fade + slide halus saat berganti halaman. */
+    private static final class PageTransitionPanel extends JPanel {
+        private BufferedImage previousSnapshot;
+        private float progress = 1.0f;
+        private final javax.swing.Timer transitionTimer;
+
+        PageTransitionPanel(LayoutManager layout) {
+            super(layout);
+            setOpaque(false);
+            transitionTimer = new javax.swing.Timer(14, e -> {
+                progress += 0.085f;
+                if (progress >= 1.0f) {
+                    progress = 1.0f;
+                    previousSnapshot = null;
+                    ((javax.swing.Timer) e.getSource()).stop();
+                }
+                repaint();
+            });
+        }
+
+        void captureBeforeSwitch() {
+            int w = getWidth();
+            int h = getHeight();
+            if (w <= 0 || h <= 0) {
+                previousSnapshot = null;
+                return;
+            }
+            BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g2 = img.createGraphics();
+            super.paint(g2);
+            g2.dispose();
+            previousSnapshot = img;
+        }
+
+        void playTransition() {
+            if (previousSnapshot == null) {
+                progress = 1.0f;
+                repaint();
+                return;
+            }
+            progress = 0.0f;
+            if (!transitionTimer.isRunning()) {
+                transitionTimer.start();
+            }
+        }
+
+        @Override
+        public void paint(Graphics g) {
+            if (progress >= 1.0f || previousSnapshot == null) {
+                super.paint(g);
+                return;
+            }
+
+            // Ease-out cubic agar transisi melambat lembut di akhir
+            float eased = 1.0f - (float) Math.pow(1.0f - progress, 3);
+            int w = getWidth();
+            int h = getHeight();
+
+            Graphics2D g2 = (Graphics2D) g.create();
+            Theme.smooth(g2);
+
+            // Gambar halaman lama yang memudar dan bergeser sedikit ke atas
+            float oldAlpha = Math.max(0.0f, 1.0f - eased);
+            int oldOffsetY = Math.round(-10.0f * eased);
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, oldAlpha));
+            g2.drawImage(previousSnapshot, 0, oldOffsetY, null);
+
+            // Gambar halaman baru yang muncul (fade-in) dan naik dari bawah (+14px -> 0px)
+            if (w > 0 && h > 0) {
+                BufferedImage nextImg = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+                Graphics2D ng = nextImg.createGraphics();
+                super.paint(ng);
+                ng.dispose();
+
+                int newOffsetY = Math.round(14.0f * (1.0f - eased));
+                g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, eased));
+                g2.drawImage(nextImg, 0, newOffsetY, null);
+            }
+
+            g2.dispose();
+        }
+    }
+
+    private static final class CalendarIcon implements Icon {
+        private final Color color;
+        private final int size;
+        CalendarIcon(Color color, int size) { this.color = color; this.size = size; }
+        @Override public int getIconWidth() { return size; }
+        @Override public int getIconHeight() { return size; }
+        @Override public void paintIcon(Component component, Graphics graphics, int x, int y) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            Theme.smooth(g);
+            g.translate(x, y);
+
+            int pad = Math.max(2, size / 8);
+            int w = size - pad * 2;
+            int h = size - pad * 2;
+            int topOffset = pad + Math.max(2, h / 5);
+
+            g.setColor(color);
+            g.setStroke(new BasicStroke(1.8f));
+            g.drawRoundRect(pad, topOffset, w, h - (topOffset - pad), 5, 5);
+            g.drawLine(pad + 1, topOffset + Math.max(4, h / 4), pad + w - 1, topOffset + Math.max(4, h / 4));
+
+            int ringY = pad;
+            int ringH = Math.max(4, topOffset - pad + 2);
+            g.fillRoundRect(pad + w / 4 - 1, ringY, 3, ringH, 2, 2);
+            g.fillRoundRect(pad + (w * 3) / 4 - 2, ringY, 3, ringH, 2, 2);
+
+            g.fillOval(pad + w / 3 - 1, topOffset + h / 2, 3, 3);
+            g.fillOval(pad + w / 2 - 1, topOffset + h / 2, 3, 3);
+            g.fillOval(pad + (w * 2) / 3 - 1, topOffset + h / 2, 3, 3);
+
+            g.dispose();
+        }
     }
 
     private static final class GearIcon implements Icon {

@@ -1,4 +1,3 @@
-
 package com.playwa.ui;
 
 import javax.swing.*;
@@ -38,6 +37,7 @@ public class ItemBrowser extends JPanel implements Page {
 
     private final Supplier<List<Entry>> source;
     private final JScrollPane scroll;
+    private final PageTransitionPanel contentTransition = new PageTransitionPanel(new BorderLayout());
 
     private final JPanel grid = new JPanel(
             new GridLayout(0, 3, 14, 14)
@@ -63,7 +63,9 @@ public class ItemBrowser extends JPanel implements Page {
 
         add(createHeader(), BorderLayout.NORTH);
         scroll = createContent();
-        add(scroll, BorderLayout.CENTER);
+        SmoothScroll.apply(scroll);
+        contentTransition.add(scroll, BorderLayout.CENTER);
+        add(contentTransition, BorderLayout.CENTER);
 
         refresh();
     }
@@ -130,8 +132,12 @@ public class ItemBrowser extends JPanel implements Page {
             );
 
             button.addActionListener(e -> {
+                if (category.equals(cat)) {
+                    return;
+                }
+                contentTransition.captureBeforeSwitch();
                 cat = category;
-                refresh();
+                renderItems(true);
             });
 
             tabs.add(button);
@@ -157,21 +163,21 @@ public class ItemBrowser extends JPanel implements Page {
                     public void insertUpdate(
                             javax.swing.event.DocumentEvent e
                     ) {
-                        refresh();
+                        renderItems(false);
                     }
 
                     @Override
                     public void removeUpdate(
                             javax.swing.event.DocumentEvent e
                     ) {
-                        refresh();
+                        renderItems(false);
                     }
 
                     @Override
                     public void changedUpdate(
                             javax.swing.event.DocumentEvent e
                     ) {
-                        refresh();
+                        renderItems(false);
                     }
                 }
         );
@@ -221,6 +227,10 @@ public class ItemBrowser extends JPanel implements Page {
 
     @Override
     public void refresh() {
+        renderItems(false);
+    }
+
+    private void renderItems(boolean animate) {
         updateTabs();
 
         String keyword = search.getText()
@@ -260,7 +270,12 @@ public class ItemBrowser extends JPanel implements Page {
 
         grid.revalidate();
         grid.repaint();
-        SwingUtilities.invokeLater(() -> scroll.getViewport().setViewPosition(new Point(0, 0)));
+        SwingUtilities.invokeLater(() -> {
+            scroll.getViewport().setViewPosition(new Point(0, 0));
+            if (animate) {
+                contentTransition.playTransition();
+            }
+        });
     }
 
     private void updateTabs() {
@@ -282,8 +297,11 @@ public class ItemBrowser extends JPanel implements Page {
     }
 
     private boolean matchesCategory(Entry entry) {
-        return cat.equals("Semua")
-                || cat.equals(entry.category());
+        if ("Semua".equalsIgnoreCase(cat)) {
+            return true;
+        }
+        String entryCat = safe(entry.category()).trim();
+        return cat.equalsIgnoreCase(entryCat);
     }
 
     private boolean matchesSearch(
