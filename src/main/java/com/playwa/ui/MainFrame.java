@@ -13,7 +13,6 @@ import com.playwa.service.Crafting;
 import com.playwa.service.DailyWeeksService;
 import com.playwa.service.SessionManager;
 import com.playwa.ui.ItemBrowser.Entry;
-import com.playwa.service.SessionManager;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
@@ -69,12 +68,8 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         addPage("Inventory", Theme.label("Tas Petualang", Theme.TITLE, Theme.TEXT), new ItemBrowser(this::inventoryEntries));
         addPage("Shop", Theme.label("Pasar Haven", Theme.TITLE, Theme.TEXT), shopPage());
         addPage("Crafting", Theme.label("Bengkel Perajin", Theme.TITLE, Theme.TEXT), new ItemBrowser(this::craftEntries));
-<<<<<<< HEAD
         addPage("Jurnal", Theme.label("Jurnal Petualang", Theme.TITLE, Theme.TEXT), new JournalPage(this::player, s.game()));
-        registerPage("Akun", Theme.label("Pengaturan Akun", Theme.TITLE, Theme.TEXT), new AccountPage(this));
-=======
         registerPage("Akun", Theme.label("Profil Petualang", Theme.TITLE, Theme.TEXT), new AccountPage(this));
->>>>>>> 66da6d1 (ngantuk 2.0 :v)
         reload(); show("Home");
         AudioManager.playLoop("/audio/lobby.wav");
 
@@ -239,10 +234,7 @@ public class MainFrame extends JFrame implements AccountPage.Host {
             case "Inventory" -> "Inventory";
             case "Shop" -> "Pasar";
             case "Crafting" -> "Crafting";
-<<<<<<< HEAD
             case "Jurnal" -> "Jurnal";
-=======
->>>>>>> 66da6d1 (ngantuk 2.0 :v)
             default -> key;
         };
     }
@@ -254,10 +246,7 @@ public class MainFrame extends JFrame implements AccountPage.Host {
             case "Inventory" -> "inventory";
             case "Shop" -> "shop";
             case "Crafting" -> "crafting";
-<<<<<<< HEAD
             case "Jurnal" -> "book";
-=======
->>>>>>> 66da6d1 (ngantuk 2.0 :v)
             default -> "star";
         };
     }
@@ -300,70 +289,10 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         }
     }
 
-<<<<<<< HEAD
-        Theme.Card profile = new Theme.Card(new BorderLayout(0, 10), Theme.PANEL, 14).stripe(Theme.GOLD);
-        profile.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        profile.setToolTipText("Buka Pengaturan Akun");
-        profile.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                if (SwingUtilities.isLeftMouseButton(e)) {
-                    show("Akun");
-                }
-            }
-        });
-
-        JLabel profileTitle = Theme.label("PETUALANG", Theme.sans(Font.BOLD, 12), Theme.GOLD);
-        who.setFont(Theme.serif(Font.BOLD, 19));
-        who.setForeground(Theme.TEXT);
-        lvl.setFont(Theme.sans(Font.BOLD, 13));
-        lvl.setForeground(Theme.MUTED);
-
-        // Di dalam sidebar() dan reload():
-        profileAvatar.setIcon(com.playwa.model.ProfileBorder.decorateAvatar(
-                CharacterImage.avatar(52),
-                player.getEquippedBorder(),
-                52
-        ));
-        profileAvatar.setPreferredSize(new Dimension(52, 52));
-
-        JPanel identity = new JPanel(new BorderLayout(11, 0)); identity.setOpaque(false);
-        identity.add(profileAvatar, BorderLayout.WEST);
-        JPanel identityText = new JPanel(); identityText.setOpaque(false);
-        identityText.setLayout(new BoxLayout(identityText, BoxLayout.Y_AXIS));
-        identityText.add(profileTitle); identityText.add(Box.createVerticalStrut(5));
-        identityText.add(who); identityText.add(Box.createVerticalStrut(3)); identityText.add(lvl);
-        identity.add(identityText, BorderLayout.CENTER);
-
-        expBar.setPreferredSize(new Dimension(170, 10));
-        expBar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 9));
-
-        JPanel expPanel = new JPanel(new BorderLayout(0, 7));
-        expPanel.setOpaque(false);
-        expPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        expPanel.add(expBar, BorderLayout.NORTH);
-        expPanel.add(expText, BorderLayout.SOUTH);
-
-        JPanel profileContent = new JPanel();
-        profileContent.setOpaque(false);
-        profileContent.setLayout(new BoxLayout(profileContent, BoxLayout.Y_AXIS));
-        profileContent.add(identity);
-        profileContent.add(Box.createVerticalStrut(16));
-        profileContent.add(new Theme.Divider());
-        profileContent.add(Box.createVerticalStrut(13));
-        profileContent.add(Theme.label("PERJALANAN LEVEL", Theme.sans(Font.BOLD, 12), Theme.MUTED));
-        profileContent.add(Box.createVerticalStrut(7));
-        profileContent.add(expPanel);
-
-        profile.add(profileContent, BorderLayout.CENTER);
-
-        JLabel menuTitle = Theme.label("JELAJAHI DUNIA", Theme.sans(Font.BOLD, 12), Theme.MUTED);
-=======
     private JPanel navigationDock() {
         JPanel shell = new JPanel(new BorderLayout());
         shell.setOpaque(false);
         shell.setBorder(new EmptyBorder(0, 20, 12, 20));
->>>>>>> 66da6d1 (ngantuk 2.0 :v)
 
         navBox.removeAll();
         navBox.setOpaque(false);
@@ -668,16 +597,6 @@ public class MainFrame extends JFrame implements AccountPage.Host {
 
     public void reload() {
         player = s.players().findById(player.getId()).orElseThrow();
-<<<<<<< HEAD
-        // Di dalam sidebar() dan reload():
-        profileAvatar.setIcon(com.playwa.model.ProfileBorder.decorateAvatar(
-                CharacterImage.avatar(52),
-                player.getEquippedBorder(),
-                52
-        ));
-        updateBars(); who.setText(player.getName()); lvl.setText("Level " + player.getLevel());
-        expBar.set(player.getExp(), player.expToNextLevel()); expText.setText("EXP " + player.getExp() + " / " + player.expToNextLevel());
-=======
         profileAvatar.setIcon(ProfileBorder.decorateAvatar(
                 CharacterImage.avatar(38), player.getEquippedBorder(), 38
         ));
@@ -686,7 +605,6 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         who.setText(playerName.length() > 12 ? playerName.substring(0, 11) + "…" : playerName);
         who.setToolTipText(playerName);
         lvl.setText("LEVEL " + player.getLevel());
->>>>>>> 66da6d1 (ngantuk 2.0 :v)
         welcome.setText("HAVEN OUTPOST");
         map.values().forEach(Page::refresh);
         SmoothScroll.applyRecursively(pages);

@@ -321,11 +321,8 @@ class HomePage extends JPanel implements Page {
     @Override public void refresh() {
         Player p = m.player();
         avatar.setIcon(ProfileBorder.decorateAvatar(CharacterImage.avatar(64), p.getEquippedBorder(), 64));
-<<<<<<< HEAD
+        restingActive = m.isResting();
         CharacterImage.attachAnimated(
-=======
-        restingActive = m.isResting();        CharacterImage.attachAnimated(
->>>>>>> 66da6d1 (ngantuk 2.0 :v)
                 mcCompanion,
                 restingActive ? CharacterImage.Pose.REST : CharacterImage.Pose.IDLE,
                 145,

@@ -321,13 +321,6 @@ final class BattleDialog extends JDialog {
             summary.add("Critical " + session.getCriticalHits() + "  •  dodge " + session.getDodges()
                     + "  •  item dipakai " + session.getItemsUsed());
             summary.addAll(displayLogs);
-<<<<<<< HEAD
-
-            String header = encounterTitle.getText() + "  •  " + stateLabel(session.getState());
-            adventureLog.add(header, ending);
-            if (!summary.isEmpty()) adventureLog.add("HASIL", summary);
-=======
->>>>>>> 66da6d1 (ngantuk 2.0 :v)
             summary.forEach(this::appendLine);
             if (summary.isEmpty()) appendLine("Pertarungan selesai. Tidak ada hadiah yang dibawa pulang.");
 
@@ -468,11 +461,7 @@ final class BattleDialog extends JDialog {
         // Kotak khusus Hadiah Border Baru atau Progres 3x Kemenangan Dungeon
         if (data.unlockedBorder() != null) {
             rewardBody.add(Box.createVerticalStrut(12));
-<<<<<<< HEAD
-            Theme.Card borderBanner = new Theme.Card(new BorderLayout(12, 0), new Color(0x282115), 12).stripe(Theme.GOLD);
-=======
             Theme.Card borderBanner = new Theme.Card(new BorderLayout(12, 0), new Color(0x282115), 12);
->>>>>>> 66da6d1 (ngantuk 2.0 :v)
             borderBanner.setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createLineBorder(Theme.GOLD, 1),
                     new EmptyBorder(10, 12, 10, 12)
@@ -485,11 +474,7 @@ final class BattleDialog extends JDialog {
             borderTextCol.add(Box.createVerticalStrut(2));
             borderTextCol.add(Theme.label("Border " + data.unlockedBorder().getDisplayName(), Theme.BOLD, Theme.TEXT));
             borderTextCol.add(Box.createVerticalStrut(2));
-<<<<<<< HEAD
-            borderTextCol.add(Theme.label("Dapat dipasang di menu Pengaturan Akun", Theme.SMALL, Theme.MUTED));
-=======
             borderTextCol.add(Theme.label("Dapat dipasang dari profil petualang", Theme.SMALL, Theme.MUTED));
->>>>>>> 66da6d1 (ngantuk 2.0 :v)
 
             borderBanner.add(borderIcon, BorderLayout.WEST);
             borderBanner.add(borderTextCol, BorderLayout.CENTER);
@@ -498,11 +483,7 @@ final class BattleDialog extends JDialog {
             rewardBody.add(borderBanner);
         } else if (data.isDungeon() && data.state() == BattleSession.State.WON && data.borderProgressText() != null) {
             rewardBody.add(Box.createVerticalStrut(12));
-<<<<<<< HEAD
-            Theme.Card progressBanner = new Theme.Card(new BorderLayout(12, 0), Theme.PANEL2, 12).stripe(Theme.STA);
-=======
             Theme.Card progressBanner = new Theme.Card(new BorderLayout(12, 0), Theme.PANEL2, 12);
->>>>>>> 66da6d1 (ngantuk 2.0 :v)
             progressBanner.setBorder(new EmptyBorder(8, 12, 8, 12));
             if (data.nextTargetBorder() != null) {
                 progressBanner.add(new JLabel(data.nextTargetBorder().previewIcon(40)), BorderLayout.WEST);

@@ -100,12 +100,6 @@ class AccountPage extends JPanel implements Page {
             boolean isEquipped = border.getId().equalsIgnoreCase(equipped);
 
             Theme.Card item = new Theme.Card(new BorderLayout(0, 6), Theme.PANEL2, 12);
-<<<<<<< HEAD
-            if (isEquipped) {
-                item.stripe(Theme.GOLD);
-            }
-=======
->>>>>>> 66da6d1 (ngantuk 2.0 :v)
 
             JLabel preview = new JLabel(border.previewIcon(64), SwingConstants.CENTER);
             preview.setPreferredSize(new Dimension(68, 68));
