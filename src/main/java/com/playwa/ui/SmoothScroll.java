@@ -12,48 +12,32 @@ public final class SmoothScroll {
 
     /** Pasang animasi smooth scroll dan gaya scrollbar berjarak ke satu JScrollPane tertentu. */
     public static void apply(JScrollPane scrollPane) {
-        if (scrollPane == null || Boolean.TRUE.equals(scrollPane.getClientProperty("smoothScrollInstalled"))) {
+        if (scrollPane == null
+                || Boolean.TRUE.equals(scrollPane.getClientProperty("smoothScrollInstalled"))) {
             return;
         }
         scrollPane.putClientProperty("smoothScrollInstalled", Boolean.TRUE);
         scrollPane.setWheelScrollingEnabled(false);
         Theme.applyScrollBarTheme(scrollPane, 12, 4);
 
-        final double[] targetY = {-1.0};
-        final double[] currentY = {-1.0};
+        WheelAnimation horizontal = new WheelAnimation();
+        WheelAnimation vertical = new WheelAnimation();
 
-        Timer animTimer = new Timer(14, e -> {
-            JScrollBar vBar = scrollPane.getVerticalScrollBar();
-            if (vBar == null || !vBar.isVisible()) {
-                ((Timer) e.getSource()).stop();
-                targetY[0] = -1.0;
-                currentY[0] = -1.0;
+        MouseWheelListener wheelHandler = (MouseWheelEvent e) -> {
+            JScrollBar hBar = scrollPane.getHorizontalScrollBar();
+            if (e.isShiftDown() && hBar != null && hBar.isVisible()) {
+                e.consume();
+                horizontal.scroll(hBar, e.getPreciseWheelRotation());
                 return;
             }
 
-            int max = Math.max(0, vBar.getMaximum() - vBar.getVisibleAmount());
-            targetY[0] = Math.max(0.0, Math.min(max, targetY[0]));
-
-            double diff = targetY[0] - currentY[0];
-            if (Math.abs(diff) < 0.6) {
-                currentY[0] = targetY[0];
-                vBar.setValue((int) Math.round(currentY[0]));
-                ((Timer) e.getSource()).stop();
-                targetY[0] = -1.0;
-                currentY[0] = -1.0;
-            } else {
-                currentY[0] += diff * 0.24;
-                vBar.setValue((int) Math.round(currentY[0]));
-            }
-        });
-
-        MouseWheelListener wheelHandler = (MouseWheelEvent e) -> {
             JScrollBar vBar = scrollPane.getVerticalScrollBar();
             if (vBar == null || !vBar.isVisible()) {
                 Container parent = scrollPane.getParent();
                 while (parent != null) {
                     if (parent instanceof JScrollPane parentScroll) {
-                        parentScroll.dispatchEvent(SwingUtilities.convertMouseEvent(scrollPane, e, parentScroll));
+                        parentScroll.dispatchEvent(
+                                SwingUtilities.convertMouseEvent(scrollPane, e, parentScroll));
                         break;
                     }
                     parent = parent.getParent();
@@ -62,23 +46,52 @@ public final class SmoothScroll {
             }
 
             e.consume();
-            int max = Math.max(0, vBar.getMaximum() - vBar.getVisibleAmount());
-            if (currentY[0] < 0) {
-                currentY[0] = vBar.getValue();
-            }
-            if (targetY[0] < 0) {
-                targetY[0] = vBar.getValue();
-            }
-
-            double step = e.getPreciseWheelRotation() * Math.max(48, vBar.getUnitIncrement(1) * 3);
-            targetY[0] = Math.max(0.0, Math.min(max, targetY[0] + step));
-
-            if (!animTimer.isRunning()) {
-                animTimer.start();
-            }
+            vertical.scroll(vBar, e.getPreciseWheelRotation());
         };
 
         scrollPane.addMouseWheelListener(wheelHandler);
+    }
+
+    private static final class WheelAnimation {
+        private final Timer timer = new Timer(14, e -> tick());
+        private JScrollBar bar;
+        private double current;
+        private double target;
+
+        private void scroll(JScrollBar bar, double rotation) {
+            if (!timer.isRunning() || this.bar != bar) {
+                this.bar = bar;
+                current = bar.getValue();
+                target = current;
+            }
+
+            double step = rotation * Math.max(48, bar.getUnitIncrement(1) * 3);
+            target = clamp(target + step);
+            timer.start();
+        }
+
+        private void tick() {
+            if (!bar.isVisible() || bar.getValueIsAdjusting()) {
+                timer.stop();
+                return;
+            }
+
+            target = clamp(target);
+            double remaining = target - current;
+            if (Math.abs(remaining) < 0.6) {
+                bar.setValue((int) Math.round(target));
+                timer.stop();
+                return;
+            }
+
+            current += remaining * 0.24;
+            bar.setValue((int) Math.round(current));
+        }
+
+        private double clamp(double value) {
+            int max = bar.getMaximum() - bar.getVisibleAmount();
+            return Math.max(bar.getMinimum(), Math.min(max, value));
+        }
     }
 
     /** Pasang smooth scroll & tema scrollbar secara rekursif ke semua JScrollPane dan JComboBox di dalam container. */

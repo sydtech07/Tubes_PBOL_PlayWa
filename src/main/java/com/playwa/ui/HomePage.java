@@ -67,6 +67,10 @@ class HomePage extends JPanel implements Page {
         JPanel wide = new JPanel(new BorderLayout(18, 0));
         wide.setOpaque(false);
         JScrollPane leftScroll = Theme.scroll(leftColumn);
+        leftScroll.setHorizontalScrollBarPolicy(
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+        leftScroll.getHorizontalScrollBar().setUnitIncrement(22);
+        styleHorizontalScrollbar(leftScroll.getHorizontalScrollBar());
         leftScroll.setBorder(null);
         leftScroll.setOpaque(false);
         leftScroll.getViewport().setOpaque(false);
@@ -90,6 +94,56 @@ class HomePage extends JPanel implements Page {
         SmoothScroll.apply(compactScroll);
 
         setCompactMode(false);
+    }
+
+    private static void styleHorizontalScrollbar(JScrollBar bar) {
+        bar.setUI(new javax.swing.plaf.basic.BasicScrollBarUI() {
+            private final Color idleThumb = new Color(0x465168);
+
+            @Override
+            protected JButton createDecreaseButton(int orientation) {
+                return hiddenButton();
+            }
+
+            @Override
+            protected JButton createIncreaseButton(int orientation) {
+                return hiddenButton();
+            }
+
+            private JButton hiddenButton() {
+                JButton button = new JButton();
+                button.setPreferredSize(new Dimension(0, 0));
+                return button;
+            }
+
+            @Override
+            protected void paintTrack(Graphics g, JComponent c, Rectangle bounds) {
+                paintCapsule(g, bounds, Theme.LINE);
+            }
+
+            @Override
+            protected void paintThumb(Graphics g, JComponent c, Rectangle bounds) {
+                if (bounds.isEmpty() || !c.isEnabled()) return;
+
+                Color color = isDragging || isThumbRollover() ? Theme.GOLD : idleThumb;
+                paintCapsule(g, bounds, color);
+            }
+
+            private void paintCapsule(Graphics g, Rectangle bounds, Color color) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                Theme.smooth(g2);
+                g2.setColor(color);
+
+                int height = Math.min(6, bounds.height);
+                int y = bounds.y + (bounds.height - height) / 2;
+                g2.fillRoundRect(bounds.x, y, bounds.width, height, height, height);
+                g2.dispose();
+            }
+        });
+
+        bar.setOpaque(false);
+        bar.setBorder(null);
+        bar.setPreferredSize(new Dimension(0, 14));
     }
 
     private int campSceneHeight() {
