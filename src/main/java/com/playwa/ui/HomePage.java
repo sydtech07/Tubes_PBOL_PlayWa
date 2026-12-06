@@ -7,6 +7,8 @@ import com.playwa.model.ProfileBorder;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 
@@ -28,6 +30,7 @@ class HomePage extends JPanel implements Page {
     private final JPanel responsiveView = new JPanel(responsiveCards);
     private JPanel leftColumn, rightColumn, compactColumn;
     private JPanel overviewPanel, equipmentPanel, actionsPanel, campPanel;
+    private CampBackdrop campScene;
     private JScrollPane compactScroll;
     private boolean compactMode;
     private final Theme.Btn restBtn;
@@ -53,9 +56,9 @@ class HomePage extends JPanel implements Page {
         leftColumn.add(overviewPanel, BorderLayout.NORTH);
         leftColumn.add(equipmentPanel, BorderLayout.CENTER);
 
-        rightColumn = new JPanel(new BorderLayout(0, 14));
+        rightColumn = new JPanel(new BorderLayout(0, 12));
         rightColumn.setOpaque(false);
-        rightColumn.setPreferredSize(new Dimension(430, 0));
+        rightColumn.setPreferredSize(new Dimension(410, 0));
         actionsPanel = actions();
         campPanel = campStage();
         rightColumn.add(actionsPanel, BorderLayout.NORTH);
@@ -71,6 +74,7 @@ class HomePage extends JPanel implements Page {
         leftScroll.getVerticalScrollBar().setUnitIncrement(22);
         wide.add(leftScroll, BorderLayout.CENTER);
         wide.add(rightColumn, BorderLayout.EAST);
+        responsiveView.setOpaque(false);
         responsiveView.add(wide, "wide");
 
         compactColumn = new Theme.ScrollBody(new BorderLayout());
@@ -88,9 +92,25 @@ class HomePage extends JPanel implements Page {
         setCompactMode(false);
     }
 
+    private int campSceneHeight() {
+        return (campScene != null && campScene.getHeight() > 40) ? campScene.getHeight() : 165;
+    }
+
+    private void syncCompanionScale() {
+        int availH = campSceneHeight();
+        int spriteH = Math.max(96, Math.min(186, availH - 12));
+        int spriteW = Math.round(spriteH * 0.75f);
+        CharacterImage.attachAnimated(
+                mcCompanion,
+                restingActive ? CharacterImage.Pose.REST : CharacterImage.Pose.IDLE,
+                spriteW,
+                spriteH
+        );
+    }
+
     private void triggerRestSnore() {
         restingActive = true;
-        CharacterImage.attachAnimated(mcCompanion, CharacterImage.Pose.REST, 145, 194);
+        syncCompanionScale();
         CharacterImage.setAnimatedPose(mcCompanion, CharacterImage.Pose.REST);
     }
 
@@ -122,6 +142,7 @@ class HomePage extends JPanel implements Page {
         responsiveCards.show(responsiveView, compact ? "compact" : "wide");
         responsiveView.revalidate();
         responsiveView.repaint();
+        SwingUtilities.invokeLater(this::syncCompanionScale);
     }
 
     private void addCompact(JPanel panel) {
@@ -247,16 +268,17 @@ class HomePage extends JPanel implements Page {
     }
 
     private JPanel actions() {
-        Theme.Card card = new Theme.Card(new BorderLayout(0, 10), Theme.PANEL, 14);
-        card.setPreferredSize(new Dimension(430, 292));
+        Theme.Card card = new Theme.Card(new BorderLayout(0, 8), Theme.PANEL, 14);
         JPanel heading = new JPanel(); heading.setOpaque(false); heading.setLayout(new BoxLayout(heading, BoxLayout.Y_AXIS));
         heading.add(Theme.label("PAPAN PETUALANGAN", Theme.H2, Theme.TEXT));
-        heading.add(Box.createVerticalStrut(3));
+        heading.add(Box.createVerticalStrut(2));
         heading.add(Theme.label("Pilih langkah berikutnya.", Theme.SMALL, Theme.MUTED));
-        JPanel list = new JPanel(new GridLayout(3, 1, 0, 9)); list.setOpaque(false);
+        JPanel list = new JPanel(new GridLayout(3, 1, 0, 7)); list.setOpaque(false);
         list.add(action("Jelajah", "Cari material dan kejutan di alam liar", Theme.GREEN, e -> {
             restingActive = false;
-            CharacterImage.attachAnimated(mcCompanion, CharacterImage.Pose.WALK, 106, 144);
+            int spriteH = Math.max(96, Math.min(144, campSceneHeight() - 12));
+            int spriteW = Math.round(spriteH * 0.75f);
+            CharacterImage.attachAnimated(mcCompanion, CharacterImage.Pose.WALK, spriteW, spriteH);
             CharacterImage.setAnimatedPose(mcCompanion, CharacterImage.Pose.WALK);
             m.run(new Adventure());
             Timer walkDone = new Timer(2500, ev -> {
@@ -281,18 +303,22 @@ class HomePage extends JPanel implements Page {
         header.setOpaque(false);
         header.add(Theme.label("KEMAH HAVEN", Theme.sans(Font.BOLD, 11), Theme.GOLD), BorderLayout.WEST);
         header.add(new Theme.Pill("SAFE OUTPOST", Theme.STA), BorderLayout.EAST);
-        CharacterImage.attachAnimated(
-                mcCompanion,
-                restingActive ? CharacterImage.Pose.REST : CharacterImage.Pose.IDLE,
-                145,
-                194
-        );
+
         mcCompanion.setHorizontalAlignment(SwingConstants.CENTER);
         mcCompanion.setVerticalAlignment(SwingConstants.BOTTOM);
-        CampBackdrop scene = new CampBackdrop();
-        scene.add(mcCompanion, BorderLayout.CENTER);
+
+        campScene = new CampBackdrop();
+        campScene.add(mcCompanion, BorderLayout.CENTER);
+        campScene.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                syncCompanionScale();
+            }
+        });
+        syncCompanionScale();
+
         card.add(header, BorderLayout.NORTH);
-        card.add(scene, BorderLayout.CENTER);
+        card.add(campScene, BorderLayout.CENTER);
         return card;
     }
 
@@ -300,8 +326,8 @@ class HomePage extends JPanel implements Page {
         CampBackdrop() {
             super(new BorderLayout());
             setOpaque(false);
-            setPreferredSize(new Dimension(420, 200));
-            setMinimumSize(new Dimension(0, 180));
+            setPreferredSize(new Dimension(410, 195));
+            setMinimumSize(new Dimension(0, 140));
         }
 
         @Override protected void paintComponent(Graphics graphics) {
@@ -367,8 +393,9 @@ class HomePage extends JPanel implements Page {
         Theme.Btn b = new Theme.Btn(html(title, desc), color);
         b.setIcon(Theme.icon(glyph, Theme.GOLD, 19));
         b.setIconTextGap(12);
-        b.setHorizontalAlignment(SwingConstants.LEFT); b.setBorder(new EmptyBorder(9, 15, 9, 15));
-        b.setPreferredSize(new Dimension(330, 66));
+        b.setHorizontalAlignment(SwingConstants.LEFT);
+        b.setBorder(new EmptyBorder(7, 14, 7, 14));
+        b.setPreferredSize(new Dimension(320, 56));
         b.addActionListener(l);
         return b;
     }
@@ -386,12 +413,7 @@ class HomePage extends JPanel implements Page {
         Player p = m.player();
         avatar.setIcon(ProfileBorder.decorateAvatar(CharacterImage.avatar(64), p.getEquippedBorder(), 64));
         restingActive = m.isResting();
-        CharacterImage.attachAnimated(
-                mcCompanion,
-                restingActive ? CharacterImage.Pose.REST : CharacterImage.Pose.IDLE,
-                145,
-                194
-        );
+        syncCompanionScale();
         name.setText(p.getName()); attack.setText("" + p.getTotalAttack()); defense.setText("" + p.getTotalDefense());
         level.setText("" + p.getLevel()); gold.setText("" + p.getGold());
         expText.setText(p.getExp() + " / " + p.expToNextLevel()); exp.set(p.getExp(), p.expToNextLevel());
