@@ -76,9 +76,6 @@ final class BattleDialog extends JDialog {
         this.session = session; this.services = services; this.onClose = onClose;
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         AudioManager.playLoop("/audio/battle.wav");
-        setMinimumSize(new Dimension(800, 550));
-        setSize(1000, 700);
-        setLocationRelativeTo(owner);
         attack.setIcon(Theme.icon("sword", Theme.TEXT, 16));
         guard.setIcon(Theme.icon("shield", Theme.TEXT, 16));
         item.setIcon(Theme.icon("potion", Theme.TEXT, 16));
@@ -86,6 +83,7 @@ final class BattleDialog extends JDialog {
         guard.setIconTextGap(8);
         item.setIconTextGap(8);
         setContentPane(buildContent());
+        WindowSizing.initialize(this, owner, 1000, 700, 720, 500);
         attack.addActionListener(e -> {
             AudioManager.playSfx("/audio/attack.wav");
             stage.setMcPose(CharacterImage.Pose.ATTACK);

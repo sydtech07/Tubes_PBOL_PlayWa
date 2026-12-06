@@ -65,9 +65,7 @@ final class ExploreResultDialog extends JDialog {
         frame.add(content, BorderLayout.CENTER);
         frame.add(footer, BorderLayout.SOUTH);
         setContentPane(frame);
-        setSize(920, 590);
-        setMinimumSize(new Dimension(820, 540));
-        setLocationRelativeTo(owner);
+        WindowSizing.initialize(this, owner, 920, 590, 720, 480);
     }
 
     private JPanel resultColumn(Player player, ActivityResult result) {

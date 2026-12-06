@@ -11,6 +11,8 @@ import com.playwa.service.DailyWeeksService.DailyReward;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
@@ -36,6 +38,7 @@ public class DailyWeeksDialog extends JDialog {
     private final Runnable onClaimSuccessCallback;
 
     private JPanel cardsGrid;
+    private JScrollPane cardsScroll;
     private JLabel statusLabel;
     private JButton claimButton;
 
@@ -56,9 +59,11 @@ public class DailyWeeksDialog extends JDialog {
         initComponents();
         refreshView();
 
-        setSize(900, 465);
-        setMinimumSize(new Dimension(800, 420));
-        setLocationRelativeTo(owner);
+        WindowSizing.initialize(this, owner, 900, 465, 720, 400);
+        addComponentListener(new ComponentAdapter() {
+            @Override public void componentResized(ComponentEvent e) { adaptRewardColumns(); }
+        });
+        SwingUtilities.invokeLater(this::adaptRewardColumns);
     }
 
     private void initComponents() {
@@ -80,8 +85,12 @@ public class DailyWeeksDialog extends JDialog {
         headerPanel.add(titleLabel, BorderLayout.NORTH);
         headerPanel.add(subtitleLabel, BorderLayout.SOUTH);
 
-        cardsGrid = new JPanel(new GridLayout(1, 7, 8, 8));
+        cardsGrid = new JPanel(new GridLayout(0, 7, 8, 8));
         cardsGrid.setOpaque(false);
+        cardsScroll = Theme.scroll(cardsGrid);
+        cardsScroll.setBorder(null);
+        cardsScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        cardsScroll.getViewport().setOpaque(false);
 
         JPanel footerPanel = new JPanel(new BorderLayout(10, 10));
         footerPanel.setOpaque(false);
@@ -111,10 +120,21 @@ public class DailyWeeksDialog extends JDialog {
         footerPanel.add(buttonBox, BorderLayout.EAST);
 
         root.add(headerPanel, BorderLayout.NORTH);
-        root.add(cardsGrid, BorderLayout.CENTER);
+        root.add(cardsScroll, BorderLayout.CENTER);
         root.add(footerPanel, BorderLayout.SOUTH);
 
         setContentPane(root);
+    }
+
+    private void adaptRewardColumns() {
+        if (cardsScroll == null) return;
+        int width = cardsScroll.getViewport().getWidth();
+        int columns = width >= 850 ? 7 : width >= 650 ? 4 : 3;
+        GridLayout layout = (GridLayout) cardsGrid.getLayout();
+        if (layout.getColumns() != columns) {
+            cardsGrid.setLayout(new GridLayout(0, columns, 8, 8));
+            cardsGrid.revalidate();
+        }
     }
 
     private void handleClaim() {

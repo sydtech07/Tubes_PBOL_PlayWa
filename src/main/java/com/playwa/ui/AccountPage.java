@@ -5,6 +5,8 @@ import com.playwa.model.ProfileBorder;
 import com.playwa.service.AccountService;
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 
 /** Halaman akun: info, border profil, ganti nama (berbayar), reset, dan hapus akun. */
 class AccountPage extends JPanel implements Page {
@@ -22,6 +24,7 @@ class AccountPage extends JPanel implements Page {
     private final JTextField newName = new JTextField();
     private final Theme.Btn renameBtn = new Theme.Btn("Ganti nama (" + AccountService.RENAME_COST + " gold)", new Color(0x7A5A1E));
     private final JPanel borderGrid = new JPanel(new GridLayout(0, 5, 10, 10));
+    private JPanel summaryGrid;
 
     AccountPage(Host host) {
         super(new BorderLayout()); this.host = host; setOpaque(false);
@@ -35,6 +38,28 @@ class AccountPage extends JPanel implements Page {
         JPanel body = new Theme.ScrollBody(new BorderLayout());
         body.add(column, BorderLayout.NORTH);
         add(Theme.scroll(body), BorderLayout.CENTER);
+        addComponentListener(new ComponentAdapter() {
+            @Override public void componentResized(ComponentEvent e) { adaptColumns(); }
+        });
+        SwingUtilities.invokeLater(this::adaptColumns);
+    }
+
+    private void adaptColumns() {
+        int width = getWidth();
+        if (width <= 0) return;
+        int summaryColumns = width < 900 ? 2 : 4;
+        if (summaryGrid != null) {
+            int rows = summaryColumns == 2 ? 2 : 1;
+            if (((GridLayout) summaryGrid.getLayout()).getColumns() != summaryColumns) {
+                summaryGrid.setLayout(new GridLayout(rows, summaryColumns, 10, 10));
+                summaryGrid.revalidate();
+            }
+        }
+        int borderColumns = width < 850 ? 2 : width < 1280 ? 3 : 5;
+        if (((GridLayout) borderGrid.getLayout()).getColumns() != borderColumns) {
+            borderGrid.setLayout(new GridLayout(0, borderColumns, 10, 10));
+            borderGrid.revalidate();
+        }
     }
 
     private static JLabel value() { return Theme.label(" ", Theme.serif(Font.BOLD, 19), Theme.TEXT); }
@@ -50,12 +75,12 @@ class AccountPage extends JPanel implements Page {
         profilePhoto.setIcon(CharacterImage.avatar(72));
         profilePhoto.setPreferredSize(new Dimension(72, 72));
 
-        JPanel row = new JPanel(new GridLayout(1, 4, 10, 0)); row.setOpaque(false);
-        row.add(box("Username", username)); row.add(box("Nama karakter", hero)); row.add(box("Level", level)); row.add(box("Gold", gold));
+        summaryGrid = new JPanel(new GridLayout(1, 4, 10, 0)); summaryGrid.setOpaque(false);
+        summaryGrid.add(box("Username", username)); summaryGrid.add(box("Nama karakter", hero)); summaryGrid.add(box("Level", level)); summaryGrid.add(box("Gold", gold));
 
         card.add(Theme.label("Informasi Akun", Theme.H2, Theme.TEXT), BorderLayout.NORTH);
         card.add(profilePhoto, BorderLayout.WEST);
-        card.add(row, BorderLayout.CENTER);
+        card.add(summaryGrid, BorderLayout.CENTER);
         return card;
     }
 

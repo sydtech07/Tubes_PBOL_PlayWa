@@ -11,7 +11,7 @@ final class MusicSettingsDialog extends JDialog {
         super(owner, "Pengaturan Musik", ModalityType.APPLICATION_MODAL);
 
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setSize(520, 330);
+        WindowSizing.initialize(this, owner, 520, 330, 440, 300);
         setResizable(false);
 
         JPanel root = new JPanel(new BorderLayout(0, 16));
@@ -78,7 +78,6 @@ final class MusicSettingsDialog extends JDialog {
         root.add(card, BorderLayout.CENTER);
         setContentPane(root);
 
-        setLocationRelativeTo(owner);
     }
 
     private JCheckBox createCheckbox(

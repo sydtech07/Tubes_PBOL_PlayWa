@@ -3,6 +3,8 @@ package com.playwa.ui;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -42,6 +44,7 @@ public class ItemBrowser extends JPanel implements Page {
     private final JPanel grid = new JPanel(
             new GridLayout(0, 3, 14, 14)
     );
+    private int gridColumns = 3;
 
     private final JTextField search = new JTextField() {
         @Override protected void paintComponent(Graphics graphics) {
@@ -76,6 +79,9 @@ public class ItemBrowser extends JPanel implements Page {
 
         add(createHeader(), BorderLayout.NORTH);
         scroll = createContent();
+        scroll.getViewport().addComponentListener(new ComponentAdapter() {
+            @Override public void componentResized(ComponentEvent e) { adaptGridColumns(); }
+        });
         SmoothScroll.apply(scroll);
         contentTransition.add(scroll, BorderLayout.CENTER);
         add(contentTransition, BorderLayout.CENTER);
@@ -121,7 +127,7 @@ public class ItemBrowser extends JPanel implements Page {
         titleArea.add(titleText, BorderLayout.WEST);
         titleArea.add(countLabel, BorderLayout.EAST);
 
-        JPanel controls = new JPanel(new BorderLayout(14, 0));
+        JPanel controls = new JPanel(new BorderLayout(0, 8));
         controls.setOpaque(false);
 
         JPanel tabRow = new JPanel(
@@ -129,6 +135,7 @@ public class ItemBrowser extends JPanel implements Page {
         );
 
         tabRow.setOpaque(false);
+        tabRow.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         for (String category : CATS) {
             Theme.Btn button = new Theme.Btn(
@@ -195,12 +202,49 @@ public class ItemBrowser extends JPanel implements Page {
                 new EmptyBorder(0, 12, 0, 12)
         ));
         searchShell.setPreferredSize(new Dimension(272, 42));
-        searchShell.setMinimumSize(new Dimension(224, 42));
+        searchShell.setMinimumSize(new Dimension(190, 42));
+        searchShell.setMaximumSize(new Dimension(272, 42));
         searchShell.add(new JLabel(new SearchGlyph()), BorderLayout.WEST);
         searchShell.add(search, BorderLayout.CENTER);
 
-        controls.add(tabRow, BorderLayout.CENTER);
-        controls.add(searchShell, BorderLayout.EAST);
+        JPanel searchRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        searchRow.setOpaque(false);
+        searchRow.add(searchShell);
+
+        controls.add(tabRow, BorderLayout.NORTH);
+        controls.add(searchRow, BorderLayout.SOUTH);
+
+        boolean[] sideBySideControls = {false};
+        header.addComponentListener(new ComponentAdapter() {
+            @Override public void componentResized(ComponentEvent e) {
+                boolean wide = header.getWidth() >= 980;
+                if (wide != sideBySideControls[0]) {
+                    controls.removeAll();
+                    controls.setLayout(wide
+                            ? new BorderLayout(14, 0)
+                            : new BorderLayout(0, 8));
+                    if (wide) {
+                        controls.add(tabRow, BorderLayout.WEST);
+                        controls.add(searchShell, BorderLayout.EAST);
+                    } else {
+                        controls.add(tabRow, BorderLayout.NORTH);
+                        controls.add(searchRow, BorderLayout.SOUTH);
+                    }
+                    sideBySideControls[0] = wide;
+                    controls.revalidate();
+                }
+
+                boolean wrapTabs = header.getWidth() < 610;
+                LayoutManager layout = wrapTabs
+                        ? new GridLayout(2, 3, 7, 6)
+                        : new FlowLayout(FlowLayout.LEFT, 7, 0);
+                if (!layout.getClass().equals(tabRow.getLayout().getClass())) {
+                    tabRow.setLayout(layout);
+                    tabRow.revalidate();
+                    header.revalidate();
+                }
+            }
+        });
 
         header.add(titleArea, BorderLayout.NORTH);
         header.add(controls, BorderLayout.CENTER);
@@ -232,6 +276,17 @@ public class ItemBrowser extends JPanel implements Page {
         scroll.getVerticalScrollBar().setUnitIncrement(18);
 
         return scroll;
+    }
+
+    private void adaptGridColumns() {
+        if (scroll == null) return;
+        int width = scroll.getViewport().getWidth();
+        int columns = width >= 940 ? 3 : width >= 660 ? 2 : 1;
+        if (columns == gridColumns) return;
+        gridColumns = columns;
+        grid.setLayout(new GridLayout(0, gridColumns, 14, 14));
+        grid.revalidate();
+        grid.repaint();
     }
 
     @Override

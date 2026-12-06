@@ -18,11 +18,13 @@ import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.image.BufferedImage;
 import java.util.*;
 import java.util.List;
 
-/** Jendela utama: panggung Haven dengan gerbang navigasi di bagian bawah. */
+/** Jendela utama: panggung Haven dengan navigasi samping bergaya jurnal perjalanan. */
 public class MainFrame extends JFrame implements AccountPage.Host {
     private final Services s;
     private Player player;
@@ -39,14 +41,26 @@ public class MainFrame extends JFrame implements AccountPage.Host {
             toast = Theme.label(" ", Theme.BODY, Theme.GOLD);
     private final JLabel profileAvatar = new JLabel();
     private final javax.swing.Timer toastTimer = new javax.swing.Timer(4500, e -> toast.setText(" "));
-    private final JPanel navBox = new JPanel();
+    private final Theme.ScrollBody navBox = new Theme.ScrollBody(new BorderLayout());
+    private final java.util.List<JLabel> navSectionLabels = new ArrayList<>();
+    private final java.util.List<Box.Filler> navItemGaps = new ArrayList<>();
+    private JPanel headerBar, headerBrand, headerStats;
+    private JPanel navigationRail, railBrand, railBrandText, railProfileText;
+    private JPanel regionBlock;
+    private JScrollPane navScroll;
+    private Theme.Card locationPlaque, railProfileCard;
+    private JComponent locationSeal, railMark;
+    private Theme.Btn logoutButton;
+    private JLabel regionZoneLabel, regionNameLabel, regionSubtitleLabel;
+    private JLabel railAvatar, railPlayerName, railPlayerLevel;
+    private boolean compactHeader, compactNavigation;
+    private String previousNavSection;
 
     public MainFrame(Services s, Player player) {
         this.s = s; this.player = player; toastTimer.setRepeats(false);
         restTimer = new javax.swing.Timer(REST_SECONDS_PER_STAMINA * 1000, e -> restTick());
         setTitle("Play W.A | World Adventure");
-        setSize(1280, 800);
-        setMinimumSize(new Dimension(1100, 700));
+        WindowSizing.initialize(this, null, 1280, 800, 820, 560);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setResizable(true);
@@ -56,11 +70,11 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         pages.setOpaque(false);
         JPanel center = new JPanel(new BorderLayout(0, 8));
         center.setOpaque(false);
-        center.setBorder(new EmptyBorder(12, 20, 8, 20));
+        center.setBorder(new EmptyBorder(14, 22, 12, 22));
         center.add(pages, BorderLayout.CENTER); center.add(toast, BorderLayout.SOUTH);
         root.add(topBar(), BorderLayout.NORTH);
+        root.add(navigationRail(), BorderLayout.WEST);
         root.add(center, BorderLayout.CENTER);
-        root.add(navigationDock(), BorderLayout.SOUTH);
 
         home = new HomePage(this);
         addPage("Home", welcome, home);
@@ -71,9 +85,16 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         addPage("Jurnal", Theme.label("Jurnal Petualang", Theme.TITLE, Theme.TEXT), new JournalPage(this::player, s.game()));
         registerPage("Akun", Theme.label("Profil Petualang", Theme.TITLE, Theme.TEXT), new AccountPage(this));
         reload(); show("Home");
+        addComponentListener(new ComponentAdapter() {
+            @Override public void componentResized(ComponentEvent e) { adaptResponsiveLayout(); }
+        });
+        adaptResponsiveLayout();
         AudioManager.playLoop("/audio/lobby.wav");
 
-        SwingUtilities.invokeLater(this::openDailyWeeksDialog);
+        SwingUtilities.invokeLater(() -> {
+            adaptResponsiveLayout();
+            openDailyWeeksDialog();
+        });
     }
 
     /** Membuka pop-up hadiah login harian (Daily Weeks). */
@@ -128,23 +149,45 @@ public class MainFrame extends JFrame implements AccountPage.Host {
 
         Theme.Btn button = new Theme.Btn(navLabel(key), Theme.SIDE);
 
-        button.setHorizontalAlignment(SwingConstants.CENTER);
-        button.setHorizontalTextPosition(SwingConstants.CENTER);
-        button.setVerticalTextPosition(SwingConstants.BOTTOM);
+        button.setHorizontalAlignment(SwingConstants.LEFT);
+        button.setHorizontalTextPosition(SwingConstants.RIGHT);
+        button.setVerticalTextPosition(SwingConstants.CENTER);
         button.setIcon(Theme.icon(navIcon(key), Theme.MUTED, 19));
-        button.setIconTextGap(3);
-        button.setFont(Theme.sans(Font.BOLD, 15));
+        button.setIconTextGap(12);
+        button.setFont(Theme.sans(Font.BOLD, 14));
         button.setForeground(Theme.TEXT);
-        button.setMaximumSize(new Dimension(116, 66));
-        button.setPreferredSize(new Dimension(116, 66));
+        button.setBorder(new EmptyBorder(10, 14, 10, 12));
+        button.setAlignmentX(Component.LEFT_ALIGNMENT);
+        button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 54));
+        button.setPreferredSize(new Dimension(190, 54));
         button.setCursor(new Cursor(Cursor.HAND_CURSOR));
         button.setToolTipText("Buka halaman " + key);
 
         button.addActionListener(e -> show(key));
 
         nav.put(key, button);
-
+        String section = navSection(key);
+        if (!section.equals(previousNavSection)) {
+            JLabel heading = Theme.label(section, Theme.sans(Font.BOLD, 10), new Color(0x8D96A8));
+            heading.setBorder(new EmptyBorder(previousNavSection == null ? 10 : 17, 12, 7, 0));
+            heading.setAlignmentX(Component.LEFT_ALIGNMENT);
+            navSectionLabels.add(heading);
+            navBox.add(heading);
+            previousNavSection = section;
+        }
         navBox.add(button);
+        Box.Filler itemGap = (Box.Filler) Box.createVerticalStrut(4);
+        navItemGaps.add(itemGap);
+        navBox.add(itemGap);
+    }
+
+    private String navSection(String key) {
+        return switch (key) {
+            case "Home" -> "HAVEN OUTPOST";
+            case "Dungeon" -> "PETUALANGAN";
+            case "Inventory", "Shop", "Crafting" -> "PERLENGKAPAN";
+            default -> "CATATAN";
+        };
     }
 
     private JPanel topBar() {
@@ -219,10 +262,18 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         settingsButton.setToolTipText("Pengaturan Musik");
         settingsButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         settingsButton.addActionListener(e -> new MusicSettingsDialog(this).setVisible(true));
-        stats.add(settingsButton);
+        JPanel tools = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        tools.setOpaque(false);
+        tools.add(dailyWeeksButton);
+        tools.add(settingsButton);
+        stats.add(tools);
 
         bar.add(brand, BorderLayout.WEST);
         bar.add(stats, BorderLayout.EAST);
+
+        headerBar = bar;
+        headerBrand = brand;
+        headerStats = stats;
 
         return bar;
     }
@@ -289,52 +340,106 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         }
     }
 
-    private JPanel navigationDock() {
-        JPanel shell = new JPanel(new BorderLayout());
-        shell.setOpaque(false);
-        shell.setBorder(new EmptyBorder(0, 20, 12, 20));
-
-        navBox.removeAll();
-        navBox.setOpaque(false);
-        navBox.setLayout(new FlowLayout(FlowLayout.LEFT, 6, 0));
-
-        Theme.Card dock = new Theme.Card(new BorderLayout(14, 0), Theme.SIDE, 9);
-        Theme.Card location = new Theme.Card(new BorderLayout(12, 0), new Color(0x151A23), 10);
-        location.setPreferredSize(new Dimension(270, 64));
-        location.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(0x665334)),
-                new EmptyBorder(5, 10, 5, 12)
+    private JPanel navigationRail() {
+        navigationRail = new JPanel(new BorderLayout(0, 12));
+        navigationRail.setOpaque(true);
+        navigationRail.setBackground(Theme.SIDE);
+        navigationRail.setPreferredSize(new Dimension(230, 0));
+        navigationRail.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 0, 1, Theme.LINE),
+                new EmptyBorder(14, 12, 14, 12)
         ));
 
+        navBox.setOpaque(false);
+        navBox.setLayout(new BoxLayout(navBox, BoxLayout.Y_AXIS));
+        navScroll = Theme.scroll(navBox);
+        navScroll.setBorder(null);
+        navScroll.setOpaque(false);
+        navScroll.getViewport().setOpaque(false);
+        navScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        Theme.applyScrollBarTheme(navScroll, 3, 2);
+
+        JPanel north = new JPanel();
+        north.setOpaque(false);
+        north.setLayout(new BoxLayout(north, BoxLayout.Y_AXIS));
+
+        railBrand = new JPanel(new BorderLayout(10, 0));
+        railBrand.setOpaque(false);
+        railMark = new HavenMark(42);
+        railBrand.add(railMark, BorderLayout.WEST);
+        railBrandText = new JPanel();
+        railBrandText.setOpaque(false);
+        railBrandText.setLayout(new BoxLayout(railBrandText, BoxLayout.Y_AXIS));
+        railBrandText.add(Theme.label("HAVEN", Theme.sans(Font.BOLD, 10), Theme.GOLD));
+        railBrandText.add(Box.createVerticalStrut(2));
+        railBrandText.add(Theme.label("Frontier Outpost", Theme.serif(Font.BOLD, 16), Theme.TEXT));
+        railBrand.add(railBrandText, BorderLayout.CENTER);
+        north.add(railBrand);
+        north.add(Box.createVerticalStrut(14));
+
+        locationPlaque = new Theme.Card(new BorderLayout(10, 0), new Color(0x171B24), 8);
+        locationPlaque.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(0x685638)),
+                new EmptyBorder(7, 7, 7, 7)
+        ));
+        locationSeal = new RegionSeal(42);
         JPanel regionText = new JPanel();
         regionText.setOpaque(false);
         regionText.setLayout(new BoxLayout(regionText, BoxLayout.Y_AXIS));
-        regionText.add(Theme.label("SAFE HAVEN  ·  ZONE 01", Theme.sans(Font.BOLD, 10), Theme.GOLD));
+        regionZoneLabel = Theme.label("ZONA AMAN  •  01", Theme.sans(Font.BOLD, 9), Theme.GOLD);
+        regionNameLabel = Theme.label("Haven Outpost", Theme.serif(Font.BOLD, 15), Theme.TEXT);
+        regionSubtitleLabel = Theme.label("Pos perbatasan", Theme.sans(Font.PLAIN, 11), Theme.MUTED);
+        regionText.add(regionZoneLabel);
         regionText.add(Box.createVerticalStrut(2));
-        regionText.add(Theme.label("Haven Outpost", Theme.serif(Font.BOLD, 18), Theme.TEXT));
-        regionText.add(Theme.label("Pos perbatasan", Theme.sans(Font.PLAIN, 12), Theme.MUTED));
-        location.add(new RegionSeal(50), BorderLayout.WEST);
-        location.add(regionText, BorderLayout.CENTER);
-        JPanel safety = new JPanel();
-        safety.setOpaque(false);
-        safety.setLayout(new BoxLayout(safety, BoxLayout.Y_AXIS));
-        safety.add(Box.createVerticalGlue());
-        JLabel safeDot = Theme.label("●", Theme.sans(Font.BOLD, 13), Theme.STA);
-        safeDot.setAlignmentX(Component.CENTER_ALIGNMENT);
-        safety.add(safeDot);
-        JLabel safeText = Theme.label("AMAN", Theme.sans(Font.BOLD, 9), Theme.STA);
-        safeText.setAlignmentX(Component.CENTER_ALIGNMENT);
-        safety.add(safeText);
-        safety.add(Box.createVerticalGlue());
-        location.add(safety, BorderLayout.EAST);
-        dock.add(location, BorderLayout.WEST);
-        dock.add(navBox, BorderLayout.CENTER);
+        regionText.add(regionNameLabel);
+        regionText.add(regionSubtitleLabel);
+        locationPlaque.add(locationSeal, BorderLayout.WEST);
+        locationPlaque.add(regionText, BorderLayout.CENTER);
+        regionBlock = new JPanel();
+        regionBlock.setOpaque(false);
+        regionBlock.setLayout(new BoxLayout(regionBlock, BoxLayout.Y_AXIS));
+        regionBlock.add(locationPlaque);
+        regionBlock.add(Box.createVerticalStrut(12));
+        north.add(regionBlock);
+        north.add(Box.createVerticalStrut(2));
+        north.add(new Theme.Divider());
+        navigationRail.add(north, BorderLayout.NORTH);
+        navigationRail.add(navScroll, BorderLayout.CENTER);
 
-        Theme.Btn out = new Theme.Btn("Keluar", Theme.RED);
-        out.setIcon(Theme.icon("account", Theme.TEXT, 17));
-        out.setIconTextGap(7);
-        out.setPreferredSize(new Dimension(110, 46));
-        out.addActionListener(e -> {
+        JPanel footer = new JPanel();
+        footer.setOpaque(false);
+        footer.setLayout(new BoxLayout(footer, BoxLayout.Y_AXIS));
+
+        railProfileCard = new Theme.Card(new BorderLayout(9, 0), Theme.PANEL, 8);
+        railAvatar = new JLabel(ProfileBorder.decorateAvatar(
+                CharacterImage.avatar(38), player.getEquippedBorder(), 38
+        ));
+        railAvatar.setPreferredSize(new Dimension(38, 38));
+        JPanel playerText = new JPanel();
+        playerText.setOpaque(false);
+        playerText.setLayout(new BoxLayout(playerText, BoxLayout.Y_AXIS));
+        playerText.add(Theme.label("PETUALANG", Theme.sans(Font.BOLD, 9), Theme.GOLD));
+        railPlayerName = Theme.label(player.getName(), Theme.serif(Font.BOLD, 14), Theme.TEXT);
+        railPlayerLevel = Theme.label("LEVEL " + player.getLevel(), Theme.sans(Font.BOLD, 10), Theme.MUTED);
+        playerText.add(railPlayerName);
+        playerText.add(railPlayerLevel);
+        railProfileText = playerText;
+        railProfileCard.add(railAvatar, BorderLayout.WEST);
+        railProfileCard.add(playerText, BorderLayout.CENTER);
+        railProfileCard.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        makeProfileClickable(railProfileCard);
+        footer.add(railProfileCard);
+        footer.add(Box.createVerticalStrut(8));
+
+        logoutButton = new Theme.Btn("Keluar", Theme.RED);
+        logoutButton.setIcon(Theme.icon("account", Theme.TEXT, 17));
+        logoutButton.setIconTextGap(9);
+        logoutButton.setHorizontalAlignment(SwingConstants.LEFT);
+        logoutButton.setBorder(new EmptyBorder(10, 14, 10, 12));
+        logoutButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
+        logoutButton.setPreferredSize(new Dimension(190, 48));
+        logoutButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+        logoutButton.addActionListener(e -> {
             boolean confirmed = GameDialog.confirm(
                     this,
                     "Keluar dari Permainan",
@@ -344,12 +449,120 @@ public class MainFrame extends JFrame implements AccountPage.Host {
             );
             if (confirmed) signOut();
         });
-        dock.add(out, BorderLayout.EAST);
-        shell.add(dock, BorderLayout.CENTER);
-        return shell;
+        footer.add(logoutButton);
+        navigationRail.add(footer, BorderLayout.SOUTH);
+        return navigationRail;
     }
 
-    /** Medali peta Haven untuk menandai lokasi aman pada dock navigasi. */
+    /** Menyesuaikan header dan rel navigasi saat ruang layar menyempit. */
+    private void adaptResponsiveLayout() {
+        int width = getContentPane() != null ? getContentPane().getWidth() : getWidth();
+        if (width <= 0) width = getWidth();
+        if (width <= 0) return;
+
+        boolean stackHeader = width < 1180;
+        if (headerBar != null && stackHeader != compactHeader) {
+            headerBar.removeAll();
+            headerBar.setLayout(new BorderLayout(stackHeader ? 0 : 28, stackHeader ? 8 : 0));
+            if (stackHeader) {
+                headerStats.setLayout(new GridLayout(0, 3, 8, 6));
+                headerStats.setBorder(new EmptyBorder(0, 0, 2, 0));
+                headerBar.add(headerBrand, BorderLayout.NORTH);
+                headerBar.add(headerStats, BorderLayout.SOUTH);
+            } else {
+                headerStats.setLayout(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+                headerStats.setBorder(new EmptyBorder(0, 0, 0, 0));
+                headerBar.add(headerBrand, BorderLayout.WEST);
+                headerBar.add(headerStats, BorderLayout.EAST);
+            }
+            compactHeader = stackHeader;
+            headerBar.revalidate();
+        }
+
+        int railHeight = navigationRail != null ? navigationRail.getHeight() : getHeight();
+        if (railHeight <= 0) railHeight = getHeight() - 100;
+        boolean compactVerticalRail = railHeight < 760;
+        boolean denseVerticalRail = railHeight < 650;
+        boolean compactSideRail = width < 900;
+        int railWidth = compactSideRail ? 88 : 230;
+        if (navigationRail != null && compactSideRail != compactNavigation) {
+            navigationRail.setPreferredSize(new Dimension(railWidth, 0));
+            navigationRail.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createMatteBorder(0, 0, 0, 1, Theme.LINE),
+                    new EmptyBorder(14, compactSideRail ? 6 : 12, 14, compactSideRail ? 6 : 12)
+            ));
+            railBrand.removeAll();
+            railBrand.setLayout(new BorderLayout(compactSideRail ? 0 : 10, 0));
+            if (compactSideRail) {
+                railBrand.add(railMark, BorderLayout.CENTER);
+            } else {
+                railBrand.add(railMark, BorderLayout.WEST);
+                railBrand.add(railBrandText, BorderLayout.CENTER);
+            }
+            railProfileCard.removeAll();
+            railProfileCard.setPreferredSize(compactSideRail ? new Dimension(62, 54) : new Dimension(204, 56));
+            railProfileCard.setLayout(new BorderLayout(compactSideRail ? 0 : 9, 0));
+            if (compactSideRail) {
+                railProfileCard.add(railAvatar, BorderLayout.CENTER);
+            } else {
+                railProfileCard.add(railAvatar, BorderLayout.WEST);
+                railProfileCard.add(railProfileText, BorderLayout.CENTER);
+            }
+            logoutButton.setText(compactSideRail ? "" : "Keluar");
+            logoutButton.setHorizontalAlignment(compactSideRail ? SwingConstants.CENTER : SwingConstants.LEFT);
+            logoutButton.setIconTextGap(compactSideRail ? 0 : 9);
+            logoutButton.setBorder(new EmptyBorder(10, compactSideRail ? 6 : 14, 10, compactSideRail ? 6 : 12));
+            logoutButton.setPreferredSize(compactSideRail ? new Dimension(62, 48) : new Dimension(204, 48));
+            compactNavigation = compactSideRail;
+        }
+
+        if (navigationRail != null) {
+            regionBlock.setVisible(!compactSideRail && !compactVerticalRail);
+            for (int i = 0; i < navSectionLabels.size(); i++) {
+                JLabel section = navSectionLabels.get(i);
+                section.setVisible(!compactSideRail);
+                int top = compactVerticalRail ? (i == 0 ? 4 : 7) : (i == 0 ? 10 : 17);
+                int bottom = compactVerticalRail ? 3 : 7;
+                section.setBorder(new EmptyBorder(top, 12, bottom, 0));
+            }
+            int buttonHeight = denseVerticalRail ? 42 : compactVerticalRail ? 46 : 52;
+            int buttonInset = denseVerticalRail ? 6 : compactVerticalRail ? 8 : 10;
+            int gapHeight = denseVerticalRail ? 1 : compactVerticalRail ? 2 : 4;
+            for (Box.Filler gap : navItemGaps) {
+                Dimension size = new Dimension(0, gapHeight);
+                gap.changeShape(size, size, size);
+            }
+            navigationRail.setPreferredSize(new Dimension(railWidth, 0));
+            int buttonWidth = compactSideRail ? 62 : 204;
+            for (Map.Entry<String, Theme.Btn> entry : nav.entrySet()) {
+                Theme.Btn button = entry.getValue();
+                button.setText(compactSideRail ? "" : navLabel(entry.getKey()));
+                button.setHorizontalAlignment(compactSideRail ? SwingConstants.CENTER : SwingConstants.LEFT);
+                button.setIconTextGap(compactSideRail ? 0 : 12);
+                button.setBorder(new EmptyBorder(buttonInset, compactSideRail ? 8 : 14,
+                        buttonInset, compactSideRail ? 8 : 12));
+                button.setPreferredSize(new Dimension(buttonWidth, buttonHeight));
+                button.setMaximumSize(new Dimension(Integer.MAX_VALUE, buttonHeight));
+                button.setIcon(Theme.icon(navIcon(entry.getKey()), button.isSelected() ? Theme.GOLD : Theme.MUTED,
+                        compactSideRail ? 19 : 18));
+                button.setToolTipText(compactSideRail ? navLabel(entry.getKey()) : "Buka halaman " + navLabel(entry.getKey()));
+            }
+            if (railPlayerName != null) {
+                String name = player.getName();
+                railPlayerName.setText(name.length() > 14 ? name.substring(0, 13) + "…" : name);
+                railPlayerName.setToolTipText(name);
+                railPlayerLevel.setText("LEVEL " + player.getLevel());
+                railAvatar.setIcon(ProfileBorder.decorateAvatar(CharacterImage.avatar(38), player.getEquippedBorder(), 38));
+            }
+            navigationRail.revalidate();
+        }
+
+        if (headerBar != null) headerBar.revalidate();
+        if (home != null) home.adaptToWidth(width - railWidth);
+        revalidate();
+    }
+
+    /** Medali peta Haven untuk menandai lokasi aman pada rel navigasi. */
     private static final class RegionSeal extends JComponent {
         private final int size;
 
@@ -605,6 +818,12 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         who.setText(playerName.length() > 12 ? playerName.substring(0, 11) + "…" : playerName);
         who.setToolTipText(playerName);
         lvl.setText("LEVEL " + player.getLevel());
+        if (railPlayerName != null) {
+            railPlayerName.setText(playerName.length() > 14 ? playerName.substring(0, 13) + "…" : playerName);
+            railPlayerName.setToolTipText(playerName);
+            railPlayerLevel.setText("LEVEL " + player.getLevel());
+            railAvatar.setIcon(ProfileBorder.decorateAvatar(CharacterImage.avatar(38), player.getEquippedBorder(), 38));
+        }
         welcome.setText("HAVEN OUTPOST");
         map.values().forEach(Page::refresh);
         SmoothScroll.applyRecursively(pages);

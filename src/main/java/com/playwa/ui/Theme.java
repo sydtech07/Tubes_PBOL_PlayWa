@@ -362,7 +362,7 @@ public final class Theme {
         JScrollBar vBar = sp.getVerticalScrollBar();
         if (vBar == null) return;
 
-        int thumbTrackWidth = 6;
+        int thumbTrackWidth = 8;
         int totalWidth = leftGapFromCards + thumbTrackWidth + rightEdgeGap;
         vBar.setOpaque(false);
         vBar.setPreferredSize(new Dimension(totalWidth, 0));

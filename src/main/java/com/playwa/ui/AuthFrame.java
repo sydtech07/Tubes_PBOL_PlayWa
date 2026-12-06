@@ -13,6 +13,7 @@ public class AuthFrame extends JFrame {
     private final JPanel container = new JPanel(new GridBagLayout());
     private final AuthPanel authPanel;
     private final Theme.Card authCard;
+    private final JScrollPane authScroll;
 
     public AuthFrame(Services s) {
         setTitle("Play W.A | World Adventure");
@@ -20,9 +21,6 @@ public class AuthFrame extends JFrame {
 
         AudioManager.playLoop("/audio/lobby.wav");
 
-        setSize(1280, 800);
-        setMinimumSize(new Dimension(1000, 650));
-        setLocationRelativeTo(null);
         setResizable(true);
 
         GameBackground root = new GameBackground(new BorderLayout());
@@ -45,6 +43,10 @@ public class AuthFrame extends JFrame {
         ));
         this.authCard.add(this.authPanel, BorderLayout.CENTER);
         this.authCard.setMinimumSize(new Dimension(460, 500));
+        this.authScroll = Theme.scroll(this.authCard);
+        this.authScroll.setBorder(null);
+        this.authScroll.setMinimumSize(new Dimension(0, 0));
+        this.authScroll.getVerticalScrollBar().setUnitIncrement(18);
 
         leftStage.setOpaque(false);
         leftStage.add(buildHeroStageCard(), BorderLayout.CENTER);
@@ -63,6 +65,7 @@ public class AuthFrame extends JFrame {
         root.add(container, BorderLayout.CENTER);
 
         setContentPane(root);
+        WindowSizing.initialize(this, null, 1280, 800, 760, 560);
     }
 
     /** Memadatkan jarak antar komponen di AuthPanel agar form Register muat tanpa scrollbar. */
@@ -182,24 +185,21 @@ public class AuthFrame extends JFrame {
 
     private void rebuildLayout(int width) {
         container.removeAll();
-        boolean compact = width < 1080;
+        boolean compact = width < 1060;
 
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.fill = GridBagConstraints.BOTH;
         gbc.insets = new Insets(4, 6, 4, 6);
 
         if (compact) {
-            CharacterImage.attachAnimated(heroShowcase, CharacterImage.Pose.IDLE, 130, 165);
-            gbc.gridx = 0;
-            gbc.gridy = 0;
+            leftStage.setVisible(false);
+            CharacterImage.attachAnimated(heroShowcase, CharacterImage.Pose.IDLE, 100, 125);
+            gbc.gridx = 0; gbc.gridy = 0;
             gbc.weightx = 1.0;
-            gbc.weighty = 0.0;
-            container.add(leftStage, gbc);
-
-            gbc.gridy = 1;
             gbc.weighty = 1.0;
-            container.add(authCard, gbc);
+            container.add(authScroll, gbc);
         } else {
+            leftStage.setVisible(true);
             CharacterImage.attachAnimated(heroShowcase, CharacterImage.Pose.IDLE, 195, 245);
             gbc.gridy = 0;
             gbc.weighty = 1.0;
@@ -210,7 +210,7 @@ public class AuthFrame extends JFrame {
 
             gbc.gridx = 1;
             gbc.weightx = 0.46;
-            container.add(authCard, gbc);
+            container.add(authScroll, gbc);
         }
 
         container.revalidate();

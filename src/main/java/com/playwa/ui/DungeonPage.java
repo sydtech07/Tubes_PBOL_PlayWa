@@ -8,6 +8,8 @@ import com.playwa.model.ProfileBorder;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.util.List;
 import java.util.Locale;
 
@@ -53,8 +55,20 @@ class DungeonPage extends JPanel implements Page {
         );
 
         dungeonScroll.getVerticalScrollBar().setUnitIncrement(18);
+        dungeonScroll.getViewport().addComponentListener(new ComponentAdapter() {
+            @Override public void componentResized(ComponentEvent e) { adaptColumns(); }
+        });
 
         add(dungeonScroll, BorderLayout.CENTER);
+    }
+
+    private void adaptColumns() {
+        int width = dungeonScroll.getViewport().getWidth();
+        int columns = width >= 960 ? 2 : 1;
+        GridLayout layout = (GridLayout) list.getLayout();
+        if (layout.getColumns() == columns) return;
+        list.setLayout(new GridLayout(0, columns, 14, 14));
+        list.revalidate();
     }
 
     private JPanel mcHeader() {

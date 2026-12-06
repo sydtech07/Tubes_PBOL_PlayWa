@@ -103,10 +103,9 @@ final class GameDialog extends JDialog {
         root.add(card, BorderLayout.CENTER);
         setContentPane(root);
 
-        setSize(dialogWidth, dialogHeight);
-        setMinimumSize(new Dimension(dialogWidth, dialogHeight));
+        WindowSizing.initialize(this, owner, dialogWidth, dialogHeight,
+                Math.min(dialogWidth, 420), Math.min(dialogHeight, 240));
         validate();
-        setLocationRelativeTo(owner);
     }
 
     static boolean confirm(

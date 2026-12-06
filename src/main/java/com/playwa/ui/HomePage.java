@@ -24,12 +24,18 @@ class HomePage extends JPanel implements Page {
     private final JLabel equipCount = Theme.label("", Theme.SMALL, Theme.GOLD);
     private final Theme.Bar exp = new Theme.Bar(Theme.EXP);
     private final JPanel loadout = new JPanel(new GridLayout(2, 2, 12, 12));
+    private final CardLayout responsiveCards = new CardLayout();
+    private final JPanel responsiveView = new JPanel(responsiveCards);
+    private JPanel leftColumn, rightColumn, compactColumn;
+    private JPanel overviewPanel, equipmentPanel, actionsPanel, campPanel;
+    private JScrollPane compactScroll;
+    private boolean compactMode;
     private final Theme.Btn restBtn;
 
     private boolean restingActive;
 
     HomePage(MainFrame m) {
-        super(new BorderLayout(18, 0));
+        super(new BorderLayout());
         this.m = m;
         setOpaque(false);
         restBtn = action("Rest", REST_DESC, Theme.BLUE, e -> {
@@ -40,23 +46,46 @@ class HomePage extends JPanel implements Page {
             }
         });
 
-        JPanel left = new JPanel(new BorderLayout(0, 16)); left.setOpaque(false);
-        left.add(overview(), BorderLayout.NORTH); left.add(equipment(), BorderLayout.CENTER);
+        leftColumn = new JPanel(new BorderLayout(0, 16));
+        leftColumn.setOpaque(false);
+        overviewPanel = overview();
+        equipmentPanel = equipment();
+        leftColumn.add(overviewPanel, BorderLayout.NORTH);
+        leftColumn.add(equipmentPanel, BorderLayout.CENTER);
 
-        JPanel right = new JPanel(new BorderLayout(0, 14)); right.setOpaque(false);
-        right.setPreferredSize(new Dimension(430, 0));
-        right.add(actions(), BorderLayout.NORTH);
-        right.add(campStage(), BorderLayout.CENTER);
+        rightColumn = new JPanel(new BorderLayout(0, 14));
+        rightColumn.setOpaque(false);
+        rightColumn.setPreferredSize(new Dimension(430, 0));
+        actionsPanel = actions();
+        campPanel = campStage();
+        rightColumn.add(actionsPanel, BorderLayout.NORTH);
+        rightColumn.add(campPanel, BorderLayout.CENTER);
 
-        JScrollPane leftScroll = Theme.scroll(left);
+        JPanel wide = new JPanel(new BorderLayout(18, 0));
+        wide.setOpaque(false);
+        JScrollPane leftScroll = Theme.scroll(leftColumn);
         leftScroll.setBorder(null);
         leftScroll.setOpaque(false);
         leftScroll.getViewport().setOpaque(false);
         leftScroll.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
         leftScroll.getVerticalScrollBar().setUnitIncrement(22);
+        wide.add(leftScroll, BorderLayout.CENTER);
+        wide.add(rightColumn, BorderLayout.EAST);
+        responsiveView.add(wide, "wide");
 
-        add(leftScroll, BorderLayout.CENTER); add(right, BorderLayout.EAST);
+        compactColumn = new Theme.ScrollBody(new BorderLayout());
+        compactColumn.setLayout(new BoxLayout(compactColumn, BoxLayout.Y_AXIS));
+        compactScroll = Theme.scroll(compactColumn);
+        compactScroll.setBorder(null);
+        compactScroll.setOpaque(false);
+        compactScroll.getViewport().setOpaque(false);
+        compactScroll.getVerticalScrollBar().setUnitIncrement(22);
+        responsiveView.add(compactScroll, "compact");
+        add(responsiveView, BorderLayout.CENTER);
         SmoothScroll.apply(leftScroll);
+        SmoothScroll.apply(compactScroll);
+
+        setCompactMode(false);
     }
 
     private void triggerRestSnore() {
@@ -66,6 +95,41 @@ class HomePage extends JPanel implements Page {
     }
 
     private static JLabel stat() { return Theme.label(" ", Theme.BIG, Theme.TEXT); }
+
+    /** Berpindah ke satu kolom saat ruang horizontal tidak cukup untuk dua panel. */
+    void adaptToWidth(int width) {
+        setCompactMode(width < 1000);
+    }
+
+    private void setCompactMode(boolean compact) {
+        if (compact == compactMode || compactColumn == null) return;
+        if (compact) {
+            leftColumn.removeAll();
+            rightColumn.removeAll();
+            compactColumn.removeAll();
+            addCompact(overviewPanel);
+            addCompact(equipmentPanel);
+            addCompact(actionsPanel);
+            addCompact(campPanel);
+        } else {
+            compactColumn.removeAll();
+            leftColumn.add(overviewPanel, BorderLayout.NORTH);
+            leftColumn.add(equipmentPanel, BorderLayout.CENTER);
+            rightColumn.add(actionsPanel, BorderLayout.NORTH);
+            rightColumn.add(campPanel, BorderLayout.CENTER);
+        }
+        compactMode = compact;
+        responsiveCards.show(responsiveView, compact ? "compact" : "wide");
+        responsiveView.revalidate();
+        responsiveView.repaint();
+    }
+
+    private void addCompact(JPanel panel) {
+        panel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, panel.getPreferredSize().height));
+        compactColumn.add(panel);
+        compactColumn.add(Box.createVerticalStrut(14));
+    }
 
     private JPanel overview() {
         Theme.Card card = new Theme.Card(new BorderLayout(0, 18), Theme.PANEL, 20);
