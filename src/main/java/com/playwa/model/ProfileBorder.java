@@ -8,7 +8,6 @@ import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -68,18 +67,12 @@ public enum ProfileBorder {
             }
         } catch (Exception ignored) { }
 
-        Path[] candidates = {
-                Paths.get("src", "main", "resources", "images", "borders", "raw_borders.jpg"),
-                Paths.get("playwa", "src", "main", "resources", "images", "borders", "raw_borders.jpg"),
-                Paths.get("D:\\Semester 3\\PBOL\\PROJECT BASED\\playwaswing\\playwa\\src\\main\\resources\\images\\borders\\raw_borders.jpg")
-        };
-        for (Path p : candidates) {
-            if (Files.exists(p)) {
-                try {
-                    spriteSheet = ImageIO.read(p.toFile());
-                    return spriteSheet;
-                } catch (Exception ignored) { }
-            }
+        Path sourceFile = Path.of("src", "main", "resources", "images", "borders", "raw_borders.jpg");
+        if (Files.isRegularFile(sourceFile)) {
+            try {
+                spriteSheet = ImageIO.read(sourceFile.toFile());
+                return spriteSheet;
+            } catch (Exception ignored) { }
         }
         System.err.println("[ProfileBorder] raw_borders.jpg tidak ditemukan!");
         return null;

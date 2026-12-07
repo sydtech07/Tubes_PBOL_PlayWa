@@ -49,9 +49,26 @@ mvn spring-boot:run
 
 ## Struktur kode
 
-- `activity`, `dungeon`, dan `model` — aturan game, katalog dungeon, serta model pemain, item, dan monster.
-- `service` dan `repository` — operasi game dan akses database.
-- `ui` — antarmuka Swing.
-- `sql/database.sql` — inisialisasi database.
+- `src/main/java/com/playwa/activity` — aktivitas dan alur pertarungan.
+- `src/main/java/com/playwa/dungeon` — katalog dungeon, lantai, dan loot.
+- `src/main/java/com/playwa/model` — model pemain, item, akun, dan monster.
+- `src/main/java/com/playwa/repository` — akses database melalui JPA.
+- `src/main/java/com/playwa/service` — aturan akun dan layanan game.
+- `src/main/java/com/playwa/ui` — halaman (`HomePage`, `DungeonPage`, `ItemBrowser`, `JournalPage`, `AccountPage`), dialog (`BattleDialog`, `DailyWeeksDialog`, `ExploreResultDialog`, `GameDialog`, `MusicSettingsDialog`), serta komponen bersama seperti `Theme`, `PageTransitionPanel`, dan `WindowSizing`. Renderer karakter/item/monster dan `AudioManager` juga berada di sini. IntelliJ mengurutkan file package ini secara alfabetis.
+- `src/main/java/com/playwa/desktop` — launcher aplikasi desktop.
+- `src/main/java/com/playwa/demo` — data seeder untuk kebutuhan demo.
+- `src/main/resources` — konfigurasi, gambar, dan audio yang dipakai aplikasi.
+- `sql` — skrip pembuatan dan migrasi database.
+- `tools/BorderSplitter.java` — alat opsional untuk memotong sprite sheet border; tidak ikut menjadi bagian aplikasi utama.
+
+Alat pemotong border dapat dijalankan dari PowerShell pada root project:
+
+```powershell
+New-Item -ItemType Directory -Force target/tool-classes | Out-Null
+javac --release 17 -d target/tool-classes tools/BorderSplitter.java
+java -cp target/tool-classes tools.BorderSplitter
+```
+
+Argumen opsionalnya adalah path sprite sheet dan folder output.
 
 Reset dan hapus akun tersedia dari halaman Akun dan meminta password sebagai konfirmasi. Hapus akun bersifat permanen.

@@ -14,13 +14,14 @@ import com.playwa.service.Crafting;
 import com.playwa.service.DailyWeeksService;
 import com.playwa.service.SessionManager;
 import com.playwa.ui.ItemBrowser.Entry;
+
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.util.*;
 import java.util.List;
@@ -31,7 +32,7 @@ public class MainFrame extends JFrame implements AccountPage.Host {
     private Player player;
     private final DailyWeeksService dailyWeeksService = new DailyWeeksService();
     private final CardLayout cards = new CardLayout();
-    private final PageTransitionPanel pages = new PageTransitionPanel(cards);
+    private final MainPageTransitionPanel pages = new MainPageTransitionPanel(cards);
     private String currentPageKey = null;
     private final Map<String, Page> map = new LinkedHashMap<>();
     private final Map<String, Theme.Btn> nav = new LinkedHashMap<>();
@@ -846,12 +847,12 @@ public class MainFrame extends JFrame implements AccountPage.Host {
     }
 
     /** Panel dengan CardLayout yang menampilkan transisi fade + slide halus saat berganti halaman. */
-    private static final class PageTransitionPanel extends JPanel {
+    private static final class MainPageTransitionPanel extends JPanel {
         private BufferedImage previousSnapshot;
         private float progress = 1.0f;
         private final javax.swing.Timer transitionTimer;
 
-        PageTransitionPanel(LayoutManager layout) {
+        MainPageTransitionPanel(LayoutManager layout) {
             super(layout);
             setOpaque(false);
             transitionTimer = new javax.swing.Timer(14, e -> {
