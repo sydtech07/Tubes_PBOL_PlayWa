@@ -33,7 +33,12 @@ public class Adventure extends Activity {
             result.addGold(10 + RNG.nextInt(21));
             result.addExp(3);
             result.log("Sebuah kantong kecil tergeletak di tanah!");
+        } else if (roll < 85) {
+            result.addGold(5 + RNG.nextInt(6));
+            result.addExp(3);
+            result.log("Tidak ada harta besar, tapi kamu menemukan beberapa koin yang tercecer.");
         } else if (roll < 90) {
+            // Hasil kosong tetap ada, tapi jarang (5%).
             result.addExp(2);
             result.log("Tidak ada apa-apa di sini. Kamu melanjutkan perjalanan.");
         } else {

@@ -6,6 +6,7 @@ import com.playwa.activity.BattleSession;
 import com.playwa.dungeon.Dungeon;
 import com.playwa.model.InventorySlot;
 import com.playwa.model.Item;
+import com.playwa.model.Material;
 import com.playwa.model.Player;
 import com.playwa.model.ProfileBorder;
 import com.playwa.model.Usable;
@@ -670,12 +671,24 @@ public class MainFrame extends JFrame implements AccountPage.Host {
             out.add(new Entry(it.getName(), it.getCategory(), it.getDescription() + "\nBahan: " + mats, Theme.rarity(it.getRarity()),
                     "", "", "Craft", can, () -> { toast(s.crafting().craftItem(player, r.result())); reload(); }));
         }
+
+        // Kategori Material: semua material (sama seperti kategori Material di Inventory),
+        // lengkap dengan jumlah yang dimiliki dan berapa resep yang memakainya.
+        for (Item mat : s.items().findAll()) {
+            if (!(mat instanceof Material)) continue;
+            int usedIn = 0;
+            for (Crafting.Recipe r : s.crafting().recipes()) {
+                if (r.ingredients().containsKey(mat.getName())) usedIn++;
+            }
+            out.add(new Entry(mat.getName(), mat.getCategory(), info(mat) + "\nDipakai di " + usedIn + " resep",
+                    Theme.rarity(mat.getRarity()), "", "x" + owned.getOrDefault(mat.getName(), 0), "", true, () -> {}));
+        }
         return out;
     }
 
     public static final int REST_SECONDS_PER_STAMINA = 2;
     /** Lama jelajah (ms) sebelum hasil ekspedisi muncul. Ubah angka ini untuk mengatur durasi. */
-    public static final int EXPLORE_DURATION_MS = 5000;
+    public static final int EXPLORE_DURATION_MS = 3000;
     private javax.swing.Timer restTimer;
     private boolean resting;
     private HomePage home;
@@ -684,18 +697,26 @@ public class MainFrame extends JFrame implements AccountPage.Host {
     public void run(Activity a) {
         if (resting) { toast("Hentikan istirahat dulu (klik Berhenti)."); return; }
         if (busy) { toast("Tunggu petualangan selesai..."); return; }
+        // Cek syarat dulu: kalau tidak bisa mulai, cukup toast (tanpa menunggu dan tanpa dialog kosong).
+        if (!player.isAlive()) { toast("HP kamu 0, istirahat dulu!"); return; }
+        if (player.getStamina() < a.getStaminaCost()) {
+            toast("Stamina kurang untuk " + a.getName() + " (butuh " + a.getStaminaCost() + "). Istirahat dulu!");
+            return;
+        }
         busy = true;
-        toast("Petualangan dimulai...");
+        toast("Menjelajah...");
         new SwingWorker<ActivityResult, Void>() {
             @Override protected ActivityResult doInBackground() throws Exception {
-                boolean canExplore = player.isAlive() && player.getStamina() >= a.getStaminaCost();
                 ActivityResult result = s.game().perform(player, a);
-                if (canExplore) Thread.sleep(EXPLORE_DURATION_MS);
+                // Stamina/HP sudah berubah: langsung tampilkan di bar, baru tunggu sampai jelajah selesai.
+                SwingUtilities.invokeLater(MainFrame.this::updateBars);
+                Thread.sleep(EXPLORE_DURATION_MS);
                 return result;
             }
             @Override protected void done() {
                 try {
                     ActivityResult result = get();
+                    toast(" ");
                     new ExploreResultDialog(MainFrame.this, player, result).setVisible(true);
                     busy = false;
                     reload();

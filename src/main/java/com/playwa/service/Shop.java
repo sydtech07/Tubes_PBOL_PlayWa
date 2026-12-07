@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
-/** Shop: jual beli. Beli = Weapon/Potion. Jual = item apa saja (harga 50%). */
+/** Shop: jual beli. Beli = semua item termasuk Material. Jual = item apa saja (harga 50%). */
 @Service
 @Transactional
 public class Shop {
@@ -23,8 +23,13 @@ public class Shop {
         this.players = players;
     }
 
+    /** Semua item yang dijual. Material ditaruh di urutan akhir supaya item lain tetap tampil duluan. */
     public List<Item> catalog() {
-        return items.findAll().stream().filter(i -> !(i instanceof Material)).toList();
+        List<Item> all = items.findAll();
+        return java.util.stream.Stream.concat(
+                all.stream().filter(i -> !(i instanceof Material)),
+                all.stream().filter(i -> i instanceof Material)
+        ).toList();
     }
 
     public int sellPrice(Item item) { return Math.max(1, item.getPrice() / 2); }
@@ -32,7 +37,7 @@ public class Shop {
     public String buyItem(Player player, String itemName, int qty) {
         if (qty <= 0) return "Jumlah tidak valid.";
         Item item = items.findByName(itemName).orElse(null);
-        if (item == null || item instanceof Material) return itemName + " tidak dijual di toko.";
+        if (item == null) return itemName + " tidak dijual di toko.";
         // long supaya harga x jumlah tidak overflow jadi negatif (yang bikin gold malah bertambah)
         long totalLong = (long) item.getPrice() * qty;
         if (totalLong > Integer.MAX_VALUE) return "Jumlah pembelian terlalu besar.";
