@@ -1,8 +1,6 @@
 package com.playwa.ui;
 
 import javax.swing.*;
-import javax.swing.border.Border;
-import javax.swing.border.CompoundBorder;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.event.ComponentAdapter;
@@ -40,7 +38,6 @@ public class AuthFrame extends JFrame {
             dispose();
         });
         this.authPanel.setOpaque(false);
-        compactSpacing(this.authPanel);
 
         // Lebar tetap, tinggi mengikuti isi form (mode daftar lebih tinggi dari mode masuk).
         this.authCard = new Theme.Card(new BorderLayout(), new Color(0x141926), 18) {
@@ -50,13 +47,18 @@ public class AuthFrame extends JFrame {
         };
         this.authCard.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(new Color(0x6F5A35)),
-                new EmptyBorder(6, 12, 8, 12)
+                new EmptyBorder(16, 22, 16, 22)
         ));
         this.authCard.add(this.authPanel, BorderLayout.CENTER);
         this.authCard.setMinimumSize(new Dimension(330, 0));
         this.authCard.setMaximumSize(new Dimension(AUTH_CARD_WIDTH, Integer.MAX_VALUE));
 
-        this.authScroll = Theme.scroll(this.authCard);
+        // Pembungkus transparan: kartu hanya setinggi isinya dan berada di tengah (tidak ditarik setinggi jendela).
+        JPanel authHolder = new JPanel(new GridBagLayout());
+        authHolder.setOpaque(false);
+        authHolder.add(this.authCard);
+
+        this.authScroll = Theme.scroll(authHolder);
         this.authScroll.setBorder(null);
         this.authScroll.setOpaque(false);
         this.authScroll.getViewport().setOpaque(false);
@@ -70,6 +72,8 @@ public class AuthFrame extends JFrame {
 
         leftStage.setOpaque(false);
         leftStage.setMinimumSize(new Dimension(420, 0));
+        // Lebar pilihan kecil supaya kolom kartu login tidak ikut terhimpit oleh teks panel kiri.
+        leftStage.setPreferredSize(new Dimension(420, 0));
         leftStage.add(buildHeroStageCard(), BorderLayout.CENTER);
         leftStage.add(buildFeatureStrip(), BorderLayout.SOUTH);
 
@@ -88,69 +92,6 @@ public class AuthFrame extends JFrame {
         setContentPane(root);
         WindowSizing.initialize(this, null, 1280, 800, 760, 560);
         SwingUtilities.invokeLater(() -> rebuildLayout(getWidth()));
-    }
-
-    /** Memadatkan padding dan spasi vertikal tanpa memotong teks di dalam kolom input. */
-    private void compactSpacing(Container root) {
-        if (root instanceof JComponent jc && !(root instanceof JTextField) && jc.getBorder() instanceof EmptyBorder eb) {
-            Insets in = eb.getBorderInsets();
-            jc.setBorder(new EmptyBorder(
-                    Math.min(in.top, 8),
-                    Math.min(in.left, 12),
-                    Math.min(in.bottom, 8),
-                    Math.min(in.right, 12)
-            ));
-        }
-
-        for (Component comp : root.getComponents()) {
-            if (comp instanceof Box.Filler filler) {
-                Dimension pref = filler.getPreferredSize();
-                if (pref.height > 4) {
-                    int newH = Math.max(2, (int) Math.round(pref.height * 0.28));
-                    filler.changeShape(
-                            new Dimension(filler.getMinimumSize().width, newH),
-                            new Dimension(pref.width, newH),
-                            new Dimension(filler.getMaximumSize().width, newH)
-                    );
-                }
-            } else if (comp instanceof JTextField field) {
-                adjustTextFieldPadding(field);
-                Dimension pref = field.getPreferredSize();
-                field.setPreferredSize(new Dimension(pref.width, 36));
-                field.setMinimumSize(new Dimension(0, 36));
-                field.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
-            } else if (comp instanceof AbstractButton btn) {
-                Dimension pref = btn.getPreferredSize();
-                int targetH = pref.height >= 36 ? 36 : 26;
-                btn.setPreferredSize(new Dimension(pref.width, targetH));
-                btn.setMinimumSize(new Dimension(0, targetH));
-                btn.setMaximumSize(new Dimension(Integer.MAX_VALUE, targetH));
-            } else if (comp instanceof JLabel lbl) {
-                Font f = lbl.getFont();
-                if (f != null && f.getSize() >= 24) {
-                    lbl.setFont(f.deriveFont(21f));
-                }
-            }
-            if (comp instanceof Container child) {
-                compactSpacing(child);
-            }
-        }
-    }
-
-    /** Mengurangi padding vertikal internal JTextField/JPasswordField agar teks tidak terpotong. */
-    private void adjustTextFieldPadding(JTextField field) {
-        Border current = field.getBorder();
-        if (current instanceof CompoundBorder cb) {
-            field.setBorder(BorderFactory.createCompoundBorder(
-                    cb.getOutsideBorder(),
-                    new EmptyBorder(4, 10, 4, 10)
-            ));
-        } else {
-            field.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createLineBorder(Theme.LINE),
-                    new EmptyBorder(4, 10, 4, 10)
-            ));
-        }
     }
 
     private JPanel buildTopBanner() {
@@ -176,10 +117,7 @@ public class AuthFrame extends JFrame {
         brandBox.add(subtitle);
         brand.add(brandBox, BorderLayout.CENTER);
 
-        Theme.Pill statusPill = new Theme.Pill("LOBBY UTAMA", Theme.GOLD);
-
         banner.add(brand, BorderLayout.WEST);
-        banner.add(statusPill, BorderLayout.EAST);
         return banner;
     }
 

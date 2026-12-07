@@ -25,7 +25,7 @@ class AuthPanel extends JPanel {
     private final JPasswordField pass = new JPasswordField();
     private final JPasswordField confirmPass = new JPasswordField();
 
-    private final JLabel authTitle = Theme.label("", Theme.serif(Font.BOLD, 32), Theme.TEXT);
+    private final JLabel authTitle = Theme.label("", Theme.serif(Font.BOLD, 24), Theme.TEXT);
     private final JLabel subtitle =
             Theme.label("", Theme.BODY, Theme.MUTED);
 
@@ -55,8 +55,8 @@ class AuthPanel extends JPanel {
     private final Theme.Btn toggle =
             new Theme.Btn("", Theme.PANEL);
 
-    private final Theme.Card card =
-            new Theme.Card(new GridBagLayout(), Theme.PANEL, 32);
+    // Wadah isi form (transparan): kartu yang terlihat hanya satu, yaitu kartu dari AuthFrame.
+    private final JPanel card = new JPanel(new GridBagLayout());
 
     private int row;
 
@@ -74,51 +74,52 @@ class AuthPanel extends JPanel {
                 user, hero, pass, confirmPass
         }) {
             Theme.style(field);
-            field.setPreferredSize(new Dimension(320, 44));
+            field.setPreferredSize(new Dimension(260, 40));
+            field.setMinimumSize(new Dimension(0, 40));
             field.addActionListener(e -> submit());
         }
 
-        submit.setPreferredSize(new Dimension(320, 48));
+        submit.setPreferredSize(new Dimension(260, 42));
 
         toggle.setForeground(Theme.GOLD);
         toggle.setFont(Theme.SMALL);
 
-        put(new HavenMark(68), 0, GridBagConstraints.NONE);
-        put(authTitle, 8, GridBagConstraints.HORIZONTAL);
+        put(new HavenMark(52), 0, GridBagConstraints.NONE);
+        put(authTitle, 6, GridBagConstraints.HORIZONTAL);
         put(subtitle, 2, GridBagConstraints.HORIZONTAL);
 
         put(
                 Theme.label("Username", Theme.SMALL, Theme.MUTED),
-                22,
+                16,
                 GridBagConstraints.HORIZONTAL
         );
 
         put(user, 5, GridBagConstraints.HORIZONTAL);
 
-        put(heroLabel, 14, GridBagConstraints.HORIZONTAL);
+        put(heroLabel, 10, GridBagConstraints.HORIZONTAL);
         put(hero, 5, GridBagConstraints.HORIZONTAL);
 
         put(
                 labelWithReveal(Theme.label("Password", Theme.SMALL, Theme.MUTED), pass),
-                14,
+                10,
                 GridBagConstraints.HORIZONTAL
         );
 
         put(pass, 5, GridBagConstraints.HORIZONTAL);
         put(passwordNote, 6, GridBagConstraints.HORIZONTAL);
 
-        put(labelWithReveal(confirmLabel, confirmPass), 14, GridBagConstraints.HORIZONTAL);
+        put(labelWithReveal(confirmLabel, confirmPass), 10, GridBagConstraints.HORIZONTAL);
         put(confirmPass, 5, GridBagConstraints.HORIZONTAL);
 
         error.setPreferredSize(new Dimension(WRAP_WIDTH, 38));
         error.setVerticalAlignment(SwingConstants.TOP);
-        put(error, 10, GridBagConstraints.HORIZONTAL);
+        put(error, 6, GridBagConstraints.HORIZONTAL);
         put(submit, 6, GridBagConstraints.HORIZONTAL);
-        put(toggle, 10, GridBagConstraints.HORIZONTAL);
+        put(toggle, 6, GridBagConstraints.HORIZONTAL);
 
-        card.setBorder(new EmptyBorder(28, 38, 28, 38));
+        card.setOpaque(false);
 
-        // Kartu mengikuti lebar & tinggi isi (tidak dipaksa 470x640 lagi) agar tidak kepotong.
+        // Kartu mengikuti lebar & tinggi isi agar teks tidak kepotong.
         GridBagConstraints cardConstraints = new GridBagConstraints();
         cardConstraints.weightx = 1;
         cardConstraints.fill = GridBagConstraints.HORIZONTAL;
@@ -283,27 +284,6 @@ class AuthPanel extends JPanel {
         } catch (IllegalArgumentException ex) {
             showError(String.valueOf(ex.getMessage()));
         }
-    }
-
-    @Override
-    protected void paintComponent(Graphics g) {
-        super.paintComponent(g);
-
-        Graphics2D g2 = (Graphics2D) g.create();
-
-        g2.setPaint(
-                new GradientPaint(
-                        0,
-                        0,
-                        new Color(0x1D2233),
-                        0,
-                        getHeight(),
-                        Theme.BG
-                )
-        );
-
-        g2.fillRect(0, 0, getWidth(), getHeight());
-        g2.dispose();
     }
 
 }

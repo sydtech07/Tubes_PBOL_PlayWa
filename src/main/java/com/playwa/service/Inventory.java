@@ -60,4 +60,12 @@ public class Inventory {
         players.save(player);
         return message;
     }
+
+    /** Melepas senjata/armor yang sedang dipakai. Itemnya tetap ada di inventory. */
+    public String unequipItem(Player player, Item item) {
+        if (!player.isEquipped(item.getName())) return item.getName() + " sedang tidak dipakai.";
+        player.unequipByName(item.getName());
+        players.save(player);
+        return item.getName() + " dilepas.";
+    }
 }

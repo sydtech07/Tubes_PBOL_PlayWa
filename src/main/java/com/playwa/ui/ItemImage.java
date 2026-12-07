@@ -23,6 +23,8 @@ public final class ItemImage {
     private static final int ATLAS_ROWS = 9;
 
     private static final String CUSTOM_ATLAS_PATH = "/images/items/items-custom-atlas.png";
+    private static final int CUSTOM_COLUMNS = 4;
+    private static final int CUSTOM_ROWS = 5;
 
     private static final Map<String, Integer> ITEM_INDEX = createItemMap();
     private static final Map<String, CropRect> CUSTOM_CROPS = createCustomCropMap();
@@ -59,7 +61,7 @@ public final class ItemImage {
     }
 
     private static BufferedImage extractCustomTile(String itemName) throws IOException {
-        if (itemName.equals("kapak batu") || itemName.equals("kapak perang")) {
+        if (itemName.equals("kapak batu")) {
             return createStoneAxeTile();
         }
 
@@ -262,31 +264,44 @@ public final class ItemImage {
     private static Map<String, CropRect> createCustomCropMap() {
         Map<String, CropRect> map = new HashMap<>();
 
-        // Baris 1 (y: 0.00 - 0.25)
-        putCustom(map, new CropRect(0.00, 0.00, 0.25, 0.25), "Tombak Kayu");
-        putCustom(map, new CropRect(0.25, 0.00, 0.25, 0.25), "Tombak Prajurit");
-        putCustom(map, new CropRect(0.50, 0.00, 0.25, 0.25), "Belati Bayangan");
-        putCustom(map, new CropRect(0.75, 0.00, 0.25, 0.25), "Tongkat Ranting");
+        // Baris 1
+        putCustom(map, cell(0, 0), "Tombak Kayu");
+        putCustom(map, cell(1, 0), "Tombak Prajurit");
+        putCustom(map, cell(2, 0), "Belati Bayangan");
+        putCustom(map, cell(3, 0), "Tongkat Ranting");
 
-        // Baris 2 (y: 0.25 - 0.50)
-        putCustom(map, new CropRect(0.00, 0.25, 0.25, 0.25), "Tongkat Kristal");
-        putCustom(map, new CropRect(0.25, 0.25, 0.25, 0.25), "Sepatu Kulit");
-        putCustom(map, new CropRect(0.50, 0.25, 0.25, 0.25), "Sepatu Besi");
-        putCustom(map, new CropRect(0.75, 0.25, 0.25, 0.25), "Sepatu Angin");
+        // Baris 2
+        putCustom(map, cell(0, 1), "Tongkat Kristal");
+        putCustom(map, cell(1, 1), "Sepatu Kulit");
+        putCustom(map, cell(2, 1), "Sepatu Besi");
+        putCustom(map, cell(3, 1), "Sepatu Angin");
 
-        // Baris 3 (y: 0.50 - 0.75)
-        putCustom(map, new CropRect(0.00, 0.50, 0.25, 0.25), "Ikan Bakar");
-        putCustom(map, new CropRect(0.25, 0.50, 0.25, 0.25), "Sup Jamur");
-        putCustom(map, new CropRect(0.50, 0.50, 0.25, 0.25), "Pesta Raja");
-        putCustom(map, new CropRect(0.75, 0.50, 0.25, 0.25), "Kulit Slime");
+        // Baris 3
+        putCustom(map, cell(0, 2), "Ikan Bakar");
+        putCustom(map, cell(1, 2), "Sup Jamur");
+        putCustom(map, cell(2, 2), "Pesta Raja");
+        putCustom(map, cell(3, 2), "Kulit Slime");
 
-        // Baris 4 (y: 0.75 - 1.00)
-        putCustom(map, new CropRect(0.00, 0.75, 0.25, 0.25), "Kulit Goblin");
-        putCustom(map, new CropRect(0.25, 0.75, 0.25, 0.25), "Taring Serigala");
-        putCustom(map, new CropRect(0.50, 0.75, 0.25, 0.25), "Jamur Hutan");
-        putCustom(map, new CropRect(0.75, 0.75, 0.25, 0.25), "Tanaman Herbal");
+        // Baris 4
+        putCustom(map, cell(0, 3), "Kulit Goblin");
+        putCustom(map, cell(1, 3), "Taring Serigala");
+        putCustom(map, cell(2, 3), "Jamur Hutan");
+        putCustom(map, cell(3, 3), "Tanaman Herbal");
+
+        // Baris 5 (foto tambahan)
+        putCustom(map, cell(0, 4), "Sutra Laba-laba");
+        putCustom(map, cell(1, 4), "Kapak Perang");
+        putCustom(map, cell(2, 4), "Kulit Orc");
+        putCustom(map, cell(3, 4), "Bijih Perak");
 
         return Map.copyOf(map);
+    }
+
+    /** Sel pada grid atlas kustom (CUSTOM_COLUMNS x CUSTOM_ROWS), dihitung sebagai pecahan 0.0 - 1.0. */
+    private static CropRect cell(int column, int row) {
+        return new CropRect(
+                (double) column / CUSTOM_COLUMNS, (double) row / CUSTOM_ROWS,
+                1.0 / CUSTOM_COLUMNS, 1.0 / CUSTOM_ROWS);
     }
 
     private static void putCustom(Map<String, CropRect> map, CropRect rect, String... names) {
@@ -301,9 +316,9 @@ public final class ItemImage {
         // Senjata.
         put(map, 0, "Pedang Kayu");
         put(map, 1, "Pedang Besi");
-        put(map, 2, "Pedang Goblin");
-        put(map, 4, "Pedang Baja");
-        put(map, 3, "Pedang Naga");
+        put(map, 3, "Pedang Goblin");
+        put(map, 2, "Pedang Baja");
+        put(map, 4, "Pedang Naga");
         put(map, 5, "Belati Karat");
         put(map, 7, "Busur Pendek");
         put(map, 8, "Busur Elf");
@@ -326,11 +341,8 @@ public final class ItemImage {
 
         // Material crafting.
         put(map, 48, "Besi");
-        put(map, 53, "Bijih Perak");
         put(map, 49, "Kayu");
         put(map, 50, "Batu");
-        put(map, 42, "Kulit Orc");
-        put(map, 43, "Sutra Laba-laba");
         put(map, 44, "Tulang Kerangka");
         put(map, 51, "Permata Biru");
         put(map, 46, "Inti Naga");

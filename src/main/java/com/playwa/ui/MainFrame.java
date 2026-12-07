@@ -592,9 +592,10 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         List<Entry> out = new ArrayList<>();
         for (InventorySlot sl : s.inventory().list(player)) {
             Item it = sl.getItem();
+            boolean worn = player.isEquipped(it.getName());   // senjata/armor yang sedang dipakai -> tombol "Lepas"
             out.add(new Entry(it.getName(), it.getCategory(), info(it), Theme.rarity(it.getRarity()),
-                    player.isEquipped(it.getName()) ? "Terpasang" : "", "x" + sl.getQuantity(), it instanceof Usable ? "Pakai" : "", true,
-                    () -> { toast(s.inventory().useItem(player, it)); reload(); }));
+                    worn ? "Terpasang" : "", "x" + sl.getQuantity(), worn ? "Lepas" : (it instanceof Usable ? "Pakai" : ""), true,
+                    () -> { toast(worn ? s.inventory().unequipItem(player, it) : s.inventory().useItem(player, it)); reload(); }));
         }
         return out;
     }

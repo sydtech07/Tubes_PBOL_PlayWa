@@ -246,7 +246,7 @@ class DungeonPage extends JPanel implements Page {
         card.add(footer, BorderLayout.SOUTH);
 
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
-        card.setPreferredSize(new Dimension(500, 500));
+        // Tinggi kartu mengikuti isinya (sebelumnya dikunci 500px sehingga bagian bawah terpotong).
 
         return card;
     }
@@ -366,7 +366,8 @@ class DungeonPage extends JPanel implements Page {
 
         area.setFont(font);
         area.setForeground(color);
-        area.setRows(rows);
+        // Jumlah baris disesuaikan panjang teks (~45 karakter per baris) supaya teks tidak terpotong.
+        area.setRows(Math.max(rows, (value == null ? 0 : value.length() + 44) / 45));
         area.setColumns(24);
 
         return area;
