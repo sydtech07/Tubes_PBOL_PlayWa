@@ -42,14 +42,18 @@ public class AuthFrame extends JFrame {
         this.authPanel.setOpaque(false);
         compactSpacing(this.authPanel);
 
-        this.authCard = new Theme.Card(new BorderLayout(), new Color(0x141926), 18);
+        // Lebar tetap, tinggi mengikuti isi form (mode daftar lebih tinggi dari mode masuk).
+        this.authCard = new Theme.Card(new BorderLayout(), new Color(0x141926), 18) {
+            @Override public Dimension getPreferredSize() {
+                return new Dimension(AUTH_CARD_WIDTH, super.getPreferredSize().height);
+            }
+        };
         this.authCard.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(new Color(0x6F5A35)),
                 new EmptyBorder(6, 12, 8, 12)
         ));
         this.authCard.add(this.authPanel, BorderLayout.CENTER);
         this.authCard.setMinimumSize(new Dimension(330, 0));
-        this.authCard.setPreferredSize(new Dimension(AUTH_CARD_WIDTH, 450));
         this.authCard.setMaximumSize(new Dimension(AUTH_CARD_WIDTH, Integer.MAX_VALUE));
 
         this.authScroll = Theme.scroll(this.authCard);

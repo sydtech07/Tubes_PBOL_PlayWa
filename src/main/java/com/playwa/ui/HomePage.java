@@ -335,7 +335,7 @@ class HomePage extends JPanel implements Page {
             CharacterImage.attachAnimated(mcCompanion, CharacterImage.Pose.WALK, spriteW, spriteH);
             CharacterImage.setAnimatedPose(mcCompanion, CharacterImage.Pose.WALK);
             m.run(new Adventure());
-            Timer walkDone = new Timer(2500, ev -> {
+            Timer walkDone = new Timer(MainFrame.EXPLORE_DURATION_MS, ev -> {
                 CharacterImage.setAnimatedPose(mcCompanion, CharacterImage.Pose.IDLE);
                 ((Timer) ev.getSource()).stop();
             });

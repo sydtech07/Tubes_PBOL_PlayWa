@@ -45,14 +45,13 @@ public class MainFrame extends JFrame implements AccountPage.Host {
     private final java.util.List<JLabel> navSectionLabels = new ArrayList<>();
     private final java.util.List<Box.Filler> navItemGaps = new ArrayList<>();
     private JPanel headerBar, headerBrand, headerStats;
-    private JPanel navigationRail, railBrand, railBrandText, railProfileText;
+    private JPanel navigationRail, railBrand, railBrandText;
     private JPanel regionBlock;
     private JScrollPane navScroll;
-    private Theme.Card locationPlaque, railProfileCard;
+    private Theme.Card locationPlaque;
     private JComponent locationSeal, railMark;
     private Theme.Btn logoutButton;
     private JLabel regionZoneLabel, regionNameLabel, regionSubtitleLabel;
-    private JLabel railAvatar, railPlayerName, railPlayerLevel;
     private boolean compactHeader, compactNavigation;
     private String previousNavSection;
 
@@ -410,27 +409,6 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         footer.setOpaque(false);
         footer.setLayout(new BoxLayout(footer, BoxLayout.Y_AXIS));
 
-        railProfileCard = new Theme.Card(new BorderLayout(9, 0), Theme.PANEL, 8);
-        railAvatar = new JLabel(ProfileBorder.decorateAvatar(
-                CharacterImage.avatar(38), player.getEquippedBorder(), 38
-        ));
-        railAvatar.setPreferredSize(new Dimension(38, 38));
-        JPanel playerText = new JPanel();
-        playerText.setOpaque(false);
-        playerText.setLayout(new BoxLayout(playerText, BoxLayout.Y_AXIS));
-        playerText.add(Theme.label("PETUALANG", Theme.sans(Font.BOLD, 9), Theme.GOLD));
-        railPlayerName = Theme.label(player.getName(), Theme.serif(Font.BOLD, 14), Theme.TEXT);
-        railPlayerLevel = Theme.label("LEVEL " + player.getLevel(), Theme.sans(Font.BOLD, 10), Theme.MUTED);
-        playerText.add(railPlayerName);
-        playerText.add(railPlayerLevel);
-        railProfileText = playerText;
-        railProfileCard.add(railAvatar, BorderLayout.WEST);
-        railProfileCard.add(playerText, BorderLayout.CENTER);
-        railProfileCard.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        makeProfileClickable(railProfileCard);
-        footer.add(railProfileCard);
-        footer.add(Box.createVerticalStrut(8));
-
         logoutButton = new Theme.Btn("Keluar", Theme.RED);
         logoutButton.setIcon(Theme.icon("account", Theme.TEXT, 17));
         logoutButton.setIconTextGap(9);
@@ -499,15 +477,6 @@ public class MainFrame extends JFrame implements AccountPage.Host {
                 railBrand.add(railMark, BorderLayout.WEST);
                 railBrand.add(railBrandText, BorderLayout.CENTER);
             }
-            railProfileCard.removeAll();
-            railProfileCard.setPreferredSize(compactSideRail ? new Dimension(62, 54) : new Dimension(204, 56));
-            railProfileCard.setLayout(new BorderLayout(compactSideRail ? 0 : 9, 0));
-            if (compactSideRail) {
-                railProfileCard.add(railAvatar, BorderLayout.CENTER);
-            } else {
-                railProfileCard.add(railAvatar, BorderLayout.WEST);
-                railProfileCard.add(railProfileText, BorderLayout.CENTER);
-            }
             logoutButton.setText(compactSideRail ? "" : "Keluar");
             logoutButton.setHorizontalAlignment(compactSideRail ? SwingConstants.CENTER : SwingConstants.LEFT);
             logoutButton.setIconTextGap(compactSideRail ? 0 : 9);
@@ -546,13 +515,6 @@ public class MainFrame extends JFrame implements AccountPage.Host {
                 button.setIcon(Theme.icon(navIcon(entry.getKey()), button.isSelected() ? Theme.GOLD : Theme.MUTED,
                         compactSideRail ? 19 : 18));
                 button.setToolTipText(compactSideRail ? navLabel(entry.getKey()) : "Buka halaman " + navLabel(entry.getKey()));
-            }
-            if (railPlayerName != null) {
-                String name = player.getName();
-                railPlayerName.setText(name.length() > 14 ? name.substring(0, 13) + "…" : name);
-                railPlayerName.setToolTipText(name);
-                railPlayerLevel.setText("LEVEL " + player.getLevel());
-                railAvatar.setIcon(ProfileBorder.decorateAvatar(CharacterImage.avatar(38), player.getEquippedBorder(), 38));
             }
             navigationRail.revalidate();
         }
@@ -712,6 +674,8 @@ public class MainFrame extends JFrame implements AccountPage.Host {
     }
 
     public static final int REST_SECONDS_PER_STAMINA = 2;
+    /** Lama jelajah (ms) sebelum hasil ekspedisi muncul. Ubah angka ini untuk mengatur durasi. */
+    public static final int EXPLORE_DURATION_MS = 5000;
     private javax.swing.Timer restTimer;
     private boolean resting;
     private HomePage home;
@@ -723,8 +687,11 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         busy = true;
         toast("Petualangan dimulai...");
         new SwingWorker<ActivityResult, Void>() {
-            @Override protected ActivityResult doInBackground() {
-                return s.game().perform(player, a);
+            @Override protected ActivityResult doInBackground() throws Exception {
+                boolean canExplore = player.isAlive() && player.getStamina() >= a.getStaminaCost();
+                ActivityResult result = s.game().perform(player, a);
+                if (canExplore) Thread.sleep(EXPLORE_DURATION_MS);
+                return result;
             }
             @Override protected void done() {
                 try {
@@ -818,12 +785,6 @@ public class MainFrame extends JFrame implements AccountPage.Host {
         who.setText(playerName.length() > 12 ? playerName.substring(0, 11) + "…" : playerName);
         who.setToolTipText(playerName);
         lvl.setText("LEVEL " + player.getLevel());
-        if (railPlayerName != null) {
-            railPlayerName.setText(playerName.length() > 14 ? playerName.substring(0, 13) + "…" : playerName);
-            railPlayerName.setToolTipText(playerName);
-            railPlayerLevel.setText("LEVEL " + player.getLevel());
-            railAvatar.setIcon(ProfileBorder.decorateAvatar(CharacterImage.avatar(38), player.getEquippedBorder(), 38));
-        }
         welcome.setText("HAVEN OUTPOST");
         map.values().forEach(Page::refresh);
         SmoothScroll.applyRecursively(pages);
